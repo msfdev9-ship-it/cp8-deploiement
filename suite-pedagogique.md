@@ -17,3 +17,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 03 n'est pas acquis :** reprendre la fusion Compose, le contrôle des variables obligatoires et les preuves d'isolation avec `docker compose config`, `docker ps` et `docker volume ls`. Ne pas ajouter de nouveau service tant que les noms de projet et les données persistantes ne sont pas distingués.
 
 **Passage au support 05 :** poursuivre lorsque le manifeste associe chaque version à une source et une commande, et expose ses incertitudes sans recopier de secret. Si une déclaration, un verrou npm ou un tag d'image est encore présenté comme une mesure, corriger ces lignes avant d'écrire et rejouer une procédure de déploiement manuel.
+
+## Support 04 → support 05 — manifeste vers procédure rejouable
+
+**Si le support 04 est acquis :** l'apprenant sait retrouver l'origine et la révision du code, distinguer déclaration, mesure, cache et verrou, et expliciter les limites des preuves. Il peut transformer cet inventaire en étapes exécutables par une autre personne, puis tester ces étapes dans un clone distinct.
+
+**Si le support 04 n'est pas acquis :** reprendre le relevé de PHP, des modules, des versions client/serveur et des images avec les commandes adaptées. Ne pas écrire une procédure qui présente un tag comme une mesure ou copie un `.env` personnel ; reprendre le manifeste avant de déployer dans une nouvelle cible.
+
+**Passage au support 06 :** poursuivre lorsque la procédure a été rejouée depuis un clone propre, que les contrôles métier et de santé ont réussi, et que les limites du retour à la référence sont comprises. Si le rejeu exige une étape orale, corriger et vérifier la procédure avant d'automatiser quoi que ce soit.

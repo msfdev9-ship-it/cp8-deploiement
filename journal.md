@@ -321,3 +321,46 @@ Date : 28/12/2026
 - `r-fil/.env` est resté exclu par `r-fil/.gitignore`. Le commit inclut la copie source autorisée et les livrables documentaires, pas le fichier `.env`.
 - R-FIL et UAT ont été arrêtés sans `-v`. `docker ps` et `docker compose ls` étaient vides ; `r-fil_db_data` et `wp-uat_db_data` existaient toujours.
 - La relecture formative n'a pas été simulée.
+
+## Lot 5 — procédure et rejeu manuel
+
+Date : 28/12/2026
+
+### Étape 1 — départ
+
+- Le dépôt R-DEP était propre au commit `8b57637` ; les conteneurs du parcours étaient arrêtés.
+- `r-fil/` et `manifeste-deploiement.md` étaient présents ; `r-fil/.env` restait ignoré.
+- Les chemins `~/cp8/rejeu/`, `~/cp8/r-fil-lot5.env.prive` et `r-fil-rejeu/` étaient absents. `r-fil-rejeu_db_data` n'apparaissait pas dans les volumes.
+
+### Étape 2 — procédure avant rejeu
+
+`procedure-deploiement.md` a été écrite avec les préconditions, les chemins de chaque cible, les validations, la recréation de `.env`, le démarrage, les contrôles métier, l'arrêt et le retour à la référence. Le document indique explicitement que le retour arrière ne restaure pas une base et ne réalise pas de rollback SQL.
+
+### Étapes 3 et 4 — clone temporaire et publication
+
+- Un premier clone jetable a été fait depuis le dépôt local R-DEP ; son SHA `8b5763767c2fd374d31abb7562e90a23c95d1b4a` correspondait au HEAD principal au moment du test. Son arbre était propre et ne contenait pas `r-fil/.env`.
+- Avant suppression, `pwd` indiquait `~/cp8/rejeu`, `ls -la cp8-deploiement` montrait le clone attendu et `git status --porcelain` était vide. Seul ce clone a été supprimé avec `rm -rf -- ~/cp8/rejeu/cp8-deploiement`; `rejeu/` est ensuite resté vide.
+- Aucun push GitHub n'a été effectué. Le test a donc été fait depuis un clone local du commit existant, pas depuis GitHub. La disponibilité de la procédure sur le dépôt distant n'a pas été vérifiée.
+
+### Étape 5 — oubli de configuration
+
+- La destination `~/cp8/r-fil-lot5.env.prive` était absente et aucune variable `DB_*` n'était exportée.
+- `r-fil/.env` a été déplacé temporairement hors du dépôt. `docker compose config --quiet` a échoué avec le code 1 et a nommé `DB_NAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` et `DB_USER`.
+- Le fichier a été restauré au même emplacement ; la validation silencieuse a ensuite réussi avec le code 0. Le fichier temporaire n'existe plus.
+
+### Étapes 6 à 8 — rejeu depuis une copie propre
+
+- Un nouveau clone local de R-DEP a été créé sous `~/cp8/rejeu/cp8-deploiement`, au commit `8b5763767c2fd374d31abb7562e90a23c95d1b4a`. Les révisions principale et rejeu correspondaient ; `.env` n'avait pas été cloné.
+- Dans le clone, `.env` a été recréé à partir de `.env.example` avec des mots de passe propres au laboratoire. `git check-ignore -v` a confirmé l'exclusion et `docker compose -p r-fil-rejeu config --quiet` a réussi avec le code 0.
+- Le port 8080 était libre et `r-fil-rejeu_db_data` n'existait pas. Le projet `r-fil-rejeu` a été construit depuis la copie propre, avec un volume distinct `r-fil-rejeu_db_data`.
+- Au premier accès, `/`, `/sante.php` et `/recherche.php?q=Mar` ont répondu `503`. Les journaux applicatifs indiquaient `Connection refused` ; MariaDB a ensuite indiqué `ready for connections`.
+- Après disponibilité de la base, les trois requêtes ont répondu `200`. `/` affichait dix contacts ; `/sante.php` renvoyait `OK contacts=10`; la recherche `Mar` retournait une ligne : Martin Claire, à Rouen.
+- `docker compose stop` a produit deux conteneurs `Exited (0)` ; après `start`, le service est revenu et la santé renvoyait `OK contacts=10`.
+- `docker compose down` a supprimé les conteneurs et le réseau du rejeu, sans supprimer `r-fil-rejeu_db_data`.
+
+### Étapes 9 à 13 — retour à la référence et fermeture
+
+- Le dépôt principal a été relancé avec son `.env` existant et son volume `r-fil_db_data`. La page et `/sante.php` ont répondu respectivement `200` et `OK contacts=10`.
+- `r-fil_db_data` et `r-fil-rejeu_db_data` étaient présents et distincts. La référence a été arrêtée sans `-v`; aucun conteneur du parcours n'est resté actif.
+- La procédure a été complétée avec les résultats mesurés et le tableau distingue désormais les incidents observés des risques anticipés. La correction individuelle par le formateur n'a pas été simulée.
+- Le rejeu a validé la procédure depuis un clone local propre, mais pas la publication GitHub ni un clone distant. Cette limite reste à lever si une publication est demandée.
