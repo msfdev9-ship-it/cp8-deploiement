@@ -249,3 +249,51 @@ Résultat attendu : aucun service du parcours actif ; les volumes de référence
 | `.env` proposé au commit | Anticipé | Fichier d'exclusion absent ou ajout forcé | `git check-ignore -v r-fil/.env` et `git diff --cached --name-only`; retirez-le avant publication. |
 
 Le retour arrière de cette procédure signifie uniquement abandonner le clone et les conteneurs de rejeu, puis revenir à la copie et à la base de référence intactes. Aucune sauvegarde/restauration de base, migration ou restauration de schéma n'est réalisée. Les données sont fictives ; la production n'est pas visée.
+
+## Mode automatisé du support 06 — environnements R-FIL isolés
+
+Cette procédure est distincte du rejeu manuel précédent : elle travaille dans le dépôt R-DEP principal et n'utilise ni le projet `r-fil-rejeu`, ni le port 8080, ni le volume `r-fil_db_data`. Les cibles ont leurs propres noms Compose, ports et volumes. La production reste une simulation locale.
+
+| Cible | Projet Compose | Fichier local ignoré par Git | Port hôte |
+|---|---|---|---:|
+| SIT | `r-fil-sit` | `r-fil/.env.sit` | 8084 |
+| UAT | `r-fil-uat` | `r-fil/.env.uat` | 8085 |
+| Production simulée | `r-fil-prod` | `r-fil/.env.prod` | 8086 |
+
+Depuis `~/cp8/cp8-deploiement`, copiez uniquement le modèle de la cible à tester et complétez ses deux mots de passe localement avec des valeurs fictives et distinctes :
+
+```bash
+cp r-fil/.env.sit.example r-fil/.env.sit
+```
+
+Pour contrôler l'exclusion sans afficher le contenu, lancez `git check-ignore -v r-fil/.env.sit`. Vérifiez que le port de la cible est libre et que le projet/volume n'appartient pas à un autre exercice. Ne réutilisez pas le `.env` de référence ; le script choisit explicitement le fichier et impose son port et son nom d'environnement.
+
+Déployer SIT, puis vérifier le résultat métier :
+
+```bash
+./scripts/deploy.sh sit
+./scripts/check.sh sit
+curl -i http://127.0.0.1:8084/
+curl -i http://127.0.0.1:8084/sante.php
+curl -i 'http://127.0.0.1:8084/recherche.php?q=Mar'
+```
+
+`deploy.sh` valide la configuration avant `up`, puis effectue au plus 20 contrôles avec 3 secondes entre essais. `check.sh` ne déploie rien : il exige `web` et `db` en état `running`, puis HTTP 200 sur `/` et `/sante.php`. Le contrôle HTTP confirme la disponibilité, pas le contenu métier ; vérifiez séparément les dix contacts et Martin Claire.
+
+Pour démontrer les refus, testez depuis la racine `./scripts/deploy.sh` (code 2) et préparez une configuration UAT incomplète en copiant son modèle sans renseigner les mots de passe :
+
+```bash
+cp r-fil/.env.uat.example r-fil/.env.uat
+./scripts/deploy.sh uat
+```
+
+Le déploiement UAT doit alors rendre le code 3 avant toute création ou démarrage de ressource. Confirmez avec `docker ps -a` et `docker volume ls`. Une panne survenant pendant `up` n'est pas atomique : les scripts laissent les ressources en place pour diagnostic et ne suppriment jamais de volume.
+
+Pour arrêter uniquement SIT après les vérifications :
+
+```bash
+docker compose -p r-fil-sit --env-file r-fil/.env.sit -f r-fil/compose.yaml down
+docker volume inspect r-fil-sit_db_data
+```
+
+N'utilisez pas `down -v`. Ne démarrez pas UAT ou production simulée sans configuration locale complète, vérification de leurs ports et validation du formateur.

@@ -364,3 +364,25 @@ Date : 28/12/2026
 - `r-fil_db_data` et `r-fil-rejeu_db_data` étaient présents et distincts. La référence a été arrêtée sans `-v`; aucun conteneur du parcours n'est resté actif.
 - La procédure a été complétée avec les résultats mesurés et le tableau distingue désormais les incidents observés des risques anticipés. La correction individuelle par le formateur n'a pas été simulée.
 - Le rejeu a validé la procédure depuis un clone local propre, mais pas la publication GitHub ni un clone distant. Cette limite reste à lever si une publication est demandée.
+
+## Lot 6 — automatiser le déploiement par script
+
+Date : 28/12/2026
+
+### État initial et livrables
+
+- Le dépôt était propre au commit `4c67c2d`. Aucun conteneur n'était actif ; les volumes des supports précédents existaient et ont été conservés.
+- Les ports 8084, 8085 et 8086 étaient libres. Les projets et fichiers locaux SIT/UAT/production simulée du lot 6 étaient absents.
+- Ajout de `scripts/deploy.sh`, `scripts/check.sh`, leur README et des trois modèles `.env.*.example` sans mots de passe. Les fichiers personnels `.env.sit` et `.env.uat` restent ignorés.
+- Les scripts distinguent les erreurs d'usage (2), configuration (3), outils/construction (4), disponibilité (5) et répertoire (6). La configuration Compose est contrôlée avant tout `up`; le vérificateur ne démarre ni n'arrête de service.
+
+### Exécutions et vérifications
+
+- `bash -n scripts/deploy.sh scripts/check.sh` a réussi. ShellCheck n'est pas installé ; aucun paquet n'a été ajouté.
+- Les modèles `.env.*.example` sont suivis, tandis que `git check-ignore -v` confirme l'exclusion de `.env.sit` et `.env.uat`. Le fichier SIT contient deux secrets locaux générés pour ce test ; aucun secret n'a été affiché ou versionné.
+- `./scripts/deploy.sh` sans argument et avec cible inconnue a rendu le code 2. Un lancement depuis `~/cp8` a rendu le code 6. Les codes correspondants de `check.sh` (argument absent 2, mauvais répertoire 6) ont aussi été vérifiés.
+- `./scripts/deploy.sh uat` a rendu le code 3 sur les mots de passe vides du modèle local. Après le refus, aucun conteneur ni volume `r-fil-uat` n'existait.
+- Le déploiement SIT a rendu le code 0 sur le port 8084. Il a été lancé avec des valeurs héritées volontairement contradictoires (`HTTP_PORT=9999`, `APP_ENV=prod`, `DB_NAME=wrong`, `APP_VERSION=wrong`) ; le contrôle du conteneur a confirmé `APP_ENV=sit`, le port 8084 et le volume `r-fil-sit_db_data`.
+- Deux contrôles initiaux ont observé HTTP 503 pendant le démarrage de MariaDB ; le contrôle suivant a réussi dans la limite prévue. `/`, `/sante.php` et la recherche `Mar` ont répondu 200 ; la santé indiquait dix contacts et la recherche contenait Martin Claire.
+- Après l'arrêt ciblé de `web`, `check.sh sit` a rendu le code 5 et n'a pas redémarré le conteneur (`web=exited`, `db=running`). `deploy.sh sit` l'a ensuite rétabli et les contrôles ont réussi.
+- `docker compose ... down` a arrêté uniquement SIT, sans `-v`. `r-fil-sit_db_data`, `r-fil_db_data`, `r-fil-rejeu_db_data` et `wp-uat_db_data` sont restés présents ; aucun conteneur n'est resté actif. Aucune cible UAT ou production n'a été démarrée.
