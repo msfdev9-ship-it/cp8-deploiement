@@ -386,3 +386,37 @@ Date : 28/12/2026
 - Deux contrôles initiaux ont observé HTTP 503 pendant le démarrage de MariaDB ; le contrôle suivant a réussi dans la limite prévue. `/`, `/sante.php` et la recherche `Mar` ont répondu 200 ; la santé indiquait dix contacts et la recherche contenait Martin Claire.
 - Après l'arrêt ciblé de `web`, `check.sh sit` a rendu le code 5 et n'a pas redémarré le conteneur (`web=exited`, `db=running`). `deploy.sh sit` l'a ensuite rétabli et les contrôles ont réussi.
 - `docker compose ... down` a arrêté uniquement SIT, sans `-v`. `r-fil-sit_db_data`, `r-fil_db_data`, `r-fil-rejeu_db_data` et `wp-uat_db_data` sont restés présents ; aucun conteneur n'est resté actif. Aucune cible UAT ou production n'a été démarrée.
+
+## Lot 7 — sauvegarder, restaurer et republier WordPress
+
+Date : 28/12/2026
+
+### État initial et adaptations
+
+- Le dépôt était propre au commit `32de2e8`. Il ne contenait pas de `.gitignore` à sa racine ; celui du lot 7 a été créé sans `*.sql`, avec les exclusions `sauvegardes/`, `sauvegardes-wp/`, `*.sql.gz` et `*.tar.gz`. `git check-ignore` a confirmé les archives compressées et laissé les fichiers SQL ordinaires versionnables.
+- Les conteneurs WordPress n'existaient pas, bien que `wp-uat_db_data` et `wp-prod_db_data` soient présents. Six volumes anonymes sans étiquette de projet étaient orphelins. Une inspection avec montages en lecture seule a trouvé le cœur WordPress dans chacun et aucun dossier `wp-content/uploads`; aucun volume n'a été supprimé.
+- Les ports 8082 et 8083 étaient libres. Les configurations UAT/prod ont réussi avec l'option MariaDB héritée inchangée. Les deux projets ont été relancés depuis leurs volumes DB ; cette différence avec l'état attendu a été consignée.
+- Le PDF n'avait pas de fichier incorporé et aucun PNG n'était dans `~/Downloads`. Un visuel géométrique fictif local (`~/cp8/lot7-media.png`, mode 600) a servi de substitut, sans donnée personnelle.
+
+### CLI, article et média UAT
+
+- Ajout temporaire du service `cli` (`wordpress:cli`, profil `outils`, UID 33:33, `HOME=/tmp`, `volumes_from: wordpress`). La surcharge transitoire a été copiée en mode 600 dans `~/cp8/sauvegardes-wp/compose-lot3-avec-cli.yaml` avant sa modification persistante.
+- WP-CLI a confirmé l'article UAT `Article de recette 01` (ID 4), alors que PROD ne contenait que `Bonjour tout le monde !`. Les deux bases étaient accessibles en HTTP, leurs URL étant respectivement `http://localhost:8082` et `http://localhost:8083`.
+- Création en UAT de `CP8 – Recette lot 7` (ID 6), avec média joint (ID 7) et texte alternatif `Média de démonstration CP8, lot 7`. URL réelles : `http://localhost:8082/?p=6` et `http://localhost:8082/wp-content/uploads/2026/12/lot7-media-source.png`. L'article n'existait pas en PROD avant reprise ; HTTP a confirmé l'article et le fichier PNG.
+
+### Script et sauvegardes
+
+- `bash -n scripts/backup-wp.sh` a réussi. ShellCheck n'est pas installé. Les refus ont été testés : cible inconnue (2), mot de passe absent (3), mauvais répertoire (6), serveur WordPress actif (5) et destination déjà existante (3). Le refus serveur actif n'a créé aucun dossier ; le nouvel essai du jour a rendu le code 3 et la somme SHA-256 du SQL existant n'a pas changé.
+- Après `stop wordpress` sur les deux cibles, les bases sont restées démarrées et les sauvegardes ont réussi. Répertoires : `~/cp8/sauvegardes-wp/uat/2026-12-28/` et `~/cp8/sauvegardes-wp/prod/2026-12-28/`.
+- Les deux dossiers contiennent `TERMINE`, `database.sql.gz` et `wordpress.tar.gz`. UAT : SQL 23 823 octets, archive fichiers 42 357 278 octets. PROD pré-reprise : SQL 23 120 octets, archive fichiers 42 352 746 octets. Les dossiers sont en mode 700, les archives en mode 600 ; `gzip -t` et `tar -tzf` ont réussi. L'archive UAT contenait le fichier téléversé et `wp-config.php`. Aucun secret n'a été affiché, enregistré dans le journal ou ajouté à Git.
+
+### Volumes fichiers et reprise PROD
+
+- Après les sauvegardes, `r-wp/compose.override.yaml` a ajouté `wordpress_data:/var/www/html`. Les volumes `wp-uat_wordpress_data` et `wp-prod_wordpress_data` sont distincts ; les archives respectives ont été extraites avec UID 0 pendant que les serveurs étaient arrêtés. Les deux sites ont répondu HTTP 200 et l'article/média UAT étaient toujours présents.
+- La base PROD a ensuite été remplacée par l'export UAT, et les fichiers UAT extraits dans le volume PROD. Le dry-run d'URL a prévu 7 remplacements : 2 dans `wp_options.option_value`, 4 dans `wp_posts.post_content` et 1 dans `wp_users.user_url`. Après examen, l'application a réussi ; le second dry-run a indiqué 0. `guid` était exclu et n'a pas servi de critère de réussite.
+- `wp_options.home` est resté `http://localhost:8082` en UAT et valait `http://localhost:8083` en PROD. Le post et le média ont répondu 200 aux deux URL ; le PNG (1 388 octets, `image/png`) était demandé à l'origine correspondante. La page restaurée s'est affichée dans le navigateur sans retour vers UAT.
+- Publication en PROD de `CP8 – Publication après restauration` (ID 9), visible comme visiteur à `http://localhost:8083/?p=9` et absente de UAT. `/wp-admin/` redirigeait vers le formulaire local (302, formulaire 200). Le mot de passe administrateur antérieur n'étant pas consigné, l'authentification graphique n'a pas été testée ; la création a été faite via WP-CLI avec l'administrateur existant (ID 1), sans exposer de secret.
+
+### Fermeture
+
+- UAT et PROD ont été arrêtés avec `down`, sans `-v`. Aucun conteneur ne reste actif. Les volumes DB, les deux volumes nommés WordPress et les huit volumes anonymes sont conservés ; les archives restent hors dépôt. La sauvegarde ne garantit pas à elle seule l'absence d'un autre écrivain et les extractions superposent les fichiers sans purger les fichiers supplémentaires.

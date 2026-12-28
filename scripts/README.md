@@ -44,3 +44,22 @@ Les modèles publics laissent les mots de passe vides volontairement. Le script 
 - La boucle borne les tentatives et l'attente entre elles ; `curl` applique des délais par requête (connexion 2 s, transfert 5 s), mais les appels Docker et la durée totale ne sont pas globalement chronométrés.
 - Les contrôles HTTP et l'état `running` ne remplacent pas un test métier ni une validation de sécurité. `/` peut répondre 200 sans garantir que le bon jeu de données est servi.
 - Aucune commande n'efface conteneur, volume ou fichier de configuration. `down` manuel ne supprime pas un volume, sauf option explicite à ne pas ajouter.
+
+## Sauvegarde WordPress (support 07)
+
+`backup-wp.sh` accepte uniquement `uat` ou `prod`. Avant de l'appeler, démarrez le service `db`, arrêtez le service `wordpress` avec `stop` (ne faites pas `down`) et vérifiez qu'aucun autre écrivain n'agit sur la cible. Le script refuse si WordPress tourne ou si la base ne tourne pas ; il ne change pas l'état des services.
+
+Le mot de passe DB doit être fourni dans la session sans valeur littérale dans l'historique :
+
+```bash
+read -r -s -p 'Mot de passe DB local : ' WORDPRESS_DB_PASSWORD
+printf '\n'
+export WORDPRESS_DB_PASSWORD
+./scripts/backup-wp.sh uat
+./scripts/backup-wp.sh prod
+unset WORDPRESS_DB_PASSWORD
+```
+
+Chaque sauvegarde est créée sous `~/cp8/sauvegardes-wp/{uat|prod}/YYYY-MM-DD/` avec `database.sql.gz`, `wordpress.tar.gz` et `TERMINE`. Le script impose `umask 077`, refuse une destination déjà présente, vérifie les archives gzip, la structure tar et la non-vacuité du SQL, puis seulement écrit le marqueur. Une panne peut laisser un dossier partiel sans marqueur ; ne le supprimez pas automatiquement et ne relancez pas sur la même destination.
+
+Code 2 : usage/cible incorrects ; 3 : mot de passe, configuration ou destination refusés ; 4 : outils ou sauvegarde en échec ; 5 : services dans un état incompatible ; 6 : mauvais répertoire. Un marqueur ne prouve ni la restaurabilité applicative ni l'absence d'écritures externes pendant la sauvegarde. Les archives contiennent `wp-config.php` et la base ; elles restent privées, hors dépôt et ne sont jamais versionnées.

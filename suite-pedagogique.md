@@ -33,3 +33,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 05 n'est pas acquis :** refaire le rejeu depuis une copie propre et clarifier le rôle de `.env`, le projet Compose et le volume. Ne pas automatiser une procédure qui dépend d'une étape implicite ou d'une cible ambiguë ; les contrôles avant action doivent être compris avant de les coder.
 
 **Passage au support 07 :** poursuivre si les scripts ont refusé les arguments et la configuration invalides avant tout démarrage, réussi le déploiement nominal, et si le contrôle indépendant a détecté une panne sans redémarrer ni supprimer les ressources. Si l'apprenant assimile encore contrôle de disponibilité et validation métier, reprendre les préconditions et les limites ; le prochain support doit travailler la sauvegarde/restauration, pas masquer cette distinction.
+
+## Support 06 → support 07 — déploiement contrôlé vers reprise de CMS
+
+**Si le support 06 est acquis :** l'apprenant sait cibler un environnement, valider avant action, vérifier une disponibilité de façon bornée et distinguer une panne après démarrage d'un refus préalable. Il peut maintenant protéger les données avant de modifier les montages et séparer l'export SQL des fichiers WordPress.
+
+**Si le support 06 n'est pas acquis :** refaire le test de configuration refusée sans démarrage, puis le contrôle indépendant sur une instance ciblée. Ne pas arrêter ou restaurer plusieurs projets tant que les noms Compose, les ports et les volumes de chaque cible ne sont pas identifiés.
+
+**Passage au support 08 :** poursuivre si les deux sauvegardes sont marquées et vérifiées, la reprise de l'article et du média est visible à l'origine de production simulée, et une nouvelle publication peut être consultée sans apparaître en recette. Si la preuve repose seulement sur `gzip -t` ou un code 0, refaire la vérification applicative ; si le support n'est pas acquis, reprendre la distinction entre SQL, fichiers, URL et volume avant toute migration.

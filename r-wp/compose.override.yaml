@@ -1,5 +1,7 @@
 services:
   wordpress:
+    volumes:
+      - wordpress_data:/var/www/html
     ports: !override
       - "${HTTP_PORT:?HTTP_PORT doit etre defini}:80"
     environment:
@@ -9,3 +11,17 @@ services:
   db:
     labels:
       cp8.environnement: "${APP_ENV:?APP_ENV doit etre defini}"
+  cli:
+    image: wordpress:cli
+    profiles: [outils]
+    user: "33:33"
+    working_dir: /var/www/html
+    environment:
+      HOME: /tmp
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_NAME: wordpress
+    volumes_from:
+      - wordpress
+volumes:
+  wordpress_data:

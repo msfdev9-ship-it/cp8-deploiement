@@ -8,13 +8,15 @@
 
 ## Paramètres
 
-| Environnement | Projet Compose | Port hôte | Fichier d'environnement | Débogage | Volume de base | Réseau | URL |
-|---|---|---:|---|---|---|---|---|
-| SIT | `wp-sit` | 8081 | `r-wp/.env.sit` | activé (`1`) | `wp-sit_db_data` | `wp-sit_default` | `http://localhost:8081` |
-| UAT | `wp-uat` | 8082 | `r-wp/.env.uat` | désactivé | `wp-uat_db_data` | `wp-uat_default` | `http://localhost:8082` |
-| Production simulée | `wp-prod` | 8083 | `r-wp/.env.prod` | désactivé | `wp-prod_db_data` | `wp-prod_default` | `http://localhost:8083` |
+| Environnement | Projet Compose | Port hôte | Fichier d'environnement | Débogage | Volume de base | Volume WordPress | Réseau | URL |
+|---|---|---:|---|---|---|---|---|---|
+| SIT | `wp-sit` | 8081 | `r-wp/.env.sit` | activé (`1`) | `wp-sit_db_data` | `wp-sit_wordpress_data` au prochain démarrage | `wp-sit_default` | `http://localhost:8081` |
+| UAT | `wp-uat` | 8082 | `r-wp/.env.uat` | désactivé | `wp-uat_db_data` | `wp-uat_wordpress_data` | `wp-uat_default` | `http://localhost:8082` |
+| Production simulée | `wp-prod` | 8083 | `r-wp/.env.prod` | désactivé | `wp-prod_db_data` | `wp-prod_wordpress_data` | `wp-prod_default` | `http://localhost:8083` |
 
 Les noms de volumes et réseaux ci-dessus sont ceux attendus avec le nom de projet indiqué. Docker les crée au premier démarrage ; vérifiez leur existence avec `docker volume ls` et `docker network ls`.
+
+Depuis le support 07, la surcharge déclare `wordpress_data:/var/www/html`. UAT et production simulée ont été migrées depuis leurs archives vers leurs volumes nommés distincts. SIT n'a pas été démarré avec cette surcharge ; `wp-sit_wordpress_data` sera créé à son prochain démarrage et n'a pas été migré.
 
 ## Éléments communs et risques
 
@@ -55,12 +57,12 @@ Ne pas ajouter `-v` à `down` : les volumes contiennent les bases de données pe
 
 ## Preuves d'isolation
 
-Avant démarrage, contrôler que les ports 8081, 8082 et 8083 sont libres. Après démarrage, `docker ps` doit associer un port distinct à chaque conteneur WordPress, et `docker volume ls` doit afficher un volume de base par projet. Publier un article dans UAT seulement, puis vérifier qu'il n'apparaît pas dans la production simulée ; après arrêt et relance de UAT sans suppression de volume, l'article doit toujours être présent.
+Avant démarrage, contrôler que les ports 8081, 8082 et 8083 sont libres. Après démarrage, `docker ps` doit associer un port distinct à chaque conteneur WordPress ; `docker volume ls` doit afficher le volume DB et, pour les projets migrés depuis le support 07, le volume de fichiers WordPress propre à chaque projet. Publier un article dans UAT seulement, puis vérifier qu'il n'apparaît pas dans la production simulée ; après arrêt et relance de UAT sans suppression de volume, l'article doit toujours être présent.
 
-Constat de la reproduction : les projets `wp-sit`, `wp-uat` et `wp-prod` ont fonctionné simultanément sur 8081, 8082 et 8083. `docker volume ls` a montré les trois volumes distincts ci-dessus, et les étiquettes Compose ont respectivement indiqué `sit`, `uat` et `prod`. Les trois projets ont ensuite été arrêtés sans supprimer leurs volumes.
+Constat du lot 03 : les projets `wp-sit`, `wp-uat` et `wp-prod` ont fonctionné simultanément sur 8081, 8082 et 8083. `docker volume ls` a montré leurs trois volumes DB, et les étiquettes Compose ont respectivement indiqué `sit`, `uat` et `prod`. Les trois projets ont ensuite été arrêtés sans supprimer leurs volumes. Constat du lot 07 : UAT et production simulée ont ensuite reçu les volumes de fichiers nommés indiqués ci-dessus, après sauvegarde et restauration.
 
 WordPress a été installé sur UAT et sur la production simulée. La page d'accueil UAT a affiché « Article de recette 01 » ; la page de production simulée a affiché son propre titre et ne contenait pas cet article. Après `down` puis `up -d` de UAT, l'article était toujours présent.
 
 ## Limites
 
-La production reste une simulation locale : même poste, mêmes ressources, aucun serveur distinct, aucun domaine et aucune sauvegarde externe. La séparation des ports, projets et volumes démontre une isolation de configuration et de données pour l'exercice ; elle ne remplace ni les contrôles d'accès ni les garanties d'une infrastructure de production.
+La production reste une simulation locale : même poste, mêmes ressources, aucun serveur distinct, aucun domaine ni stockage de sauvegarde externe. La séparation des ports, projets, volumes DB et volumes WordPress démontre une isolation de configuration et de données pour l'exercice ; elle ne remplace ni les contrôles d'accès ni les garanties d'une infrastructure de production.

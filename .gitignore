@@ -1,0 +1,4 @@
+sauvegardes/
+sauvegardes-wp/
+*.sql.gz
+*.tar.gz

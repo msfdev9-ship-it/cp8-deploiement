@@ -1,3 +1,3 @@
 # cp8-deploiement
 
-Livrables des lots Docker 01 à 06 : journal d'exécution, procédures de démarrage et de rejeu, fiches d'incident, environnements R-WP isolés, copie de R-FIL, manifeste de déploiement et scripts de déploiement/contrôle. La production des lots 03 et 06 reste une simulation locale.
+Livrables des lots Docker 01 à 07 : journal d'exécution, procédures de démarrage, rejeu et restauration, fiches d'incident, environnements R-WP isolés avec sauvegardes locales, copie de R-FIL, manifeste de déploiement et scripts de déploiement/contrôle/sauvegarde. Les productions des lots 03, 06 et 07 restent des simulations locales.
