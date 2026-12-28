@@ -1,3 +1,3 @@
 # cp8-deploiement
 
-Livrables du lot Docker 01 : journal d'exécution et procédure de démarrage de l'application PHP.
+Livrables des lots Docker 01 à 03 : journal d'exécution, procédure de démarrage, fiches d'incident et séparation locale des environnements R-WP. La production du lot 03 est une simulation, pas un environnement de production réel.

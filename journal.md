@@ -222,3 +222,40 @@ Date : 28/12/2026
 - Fichiers créés : `incidents/incident-01-port.md`, `incidents/incident-02-montage.md`, `schemas/trajet-requete-r-wp.md`.
 - Observation : les fiches séparent symptôme, hypothèse, cause, diagnostic, correction et vérification. Le schéma est suivi d'un équivalent textuel et d'un tableau visuel.
 - Vérification finale : aucun volume n'a été supprimé; les données R-WP restent dans `db_data` si elles avaient été créées.
+
+## Lot 3 — séparer les environnements R-WP
+
+Date : 28/12/2026
+
+### Étape 1 — état initial
+
+- Répertoire : `~/cp8/cp8-deploiement`
+- Contrôles : `ls`, `git status`, `docker ps`, `docker compose ls`.
+- Résultat : R-DEP était propre au début du lot ; `docker ps` et `docker compose ls` n'affichaient aucun projet actif. Le dépôt `awesome-compose` était toujours à la révision `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`.
+- Accès Docker : le processus courant n'avait pas le groupe `docker` actif bien que l'utilisateur en soit membre. Les commandes ont fonctionné avec `sg docker -c ...`; le socket est `root:docker` et aucun changement de permission n'a été nécessaire.
+- Ressources : le poste disposait d'environ 1,3 Gio de mémoire disponible au contrôle initial. L'instance SIT facultative ne sera démarrée que si les deux instances obligatoires ne mettent pas le poste en difficulté.
+
+### Étapes 2 à 4 — configurations isolées et sans secret
+
+- Lecture de `wordpress-mysql/compose.yaml` : le Compose amont utilise `wordpress:latest`, `mariadb:11.8`, publie `80:80` en dur et définit des identifiants d'exemple en clair. Son fichier n'a pas été modifié.
+- Création de `r-wp/.env.sit`, `.env.uat` et `.env.prod` avec les ports 8081, 8082 et 8083, les noms d'environnement respectifs et le débogage activé seulement en SIT.
+- Création de `r-wp/compose.override.yaml` : remplacement complet des ports par `!override`, variable `WORDPRESS_DEBUG` et étiquettes `cp8.environnement`; les variables de port et d'environnement sont obligatoires.
+- Contrôle `grep -i pass` des fichiers `.env.*` : à relever après exécution.
+- Contrôle de la configuration fusionnée avec `docker compose config` : à relever après exécution.
+
+### Étapes 5 à 9 — démarrage, séparation et persistance
+
+- Le contrôle `grep -in pass .env.sit .env.uat .env.prod` n'a affiché aucune ligne et a renvoyé le code 1 attendu.
+- `docker compose config` pour UAT a affiché uniquement le port publié `8082` vers le port conteneur `80`, le label `cp8.environnement=uat` et une valeur de débogage vide. SIT a affiché `8081`, `sit` et `1`; la production simulée a affiché `8083`, `prod` et une valeur vide.
+- Sans `--env-file`, `docker compose config` a échoué (code 1) en nommant les variables obligatoires `APP_ENV` et `HTTP_PORT`. Compose a aussi signalé que `WP_DEBUG` était vide ; cette variable n'est pas obligatoire.
+- UAT (`wp-uat`) et production simulée (`wp-prod`) ont démarré simultanément, puis l'intégration SIT (`wp-sit`) a également démarré sans ralentissement bloquant. `docker ps` a montré six conteneurs actifs, et `docker compose ls` trois projets.
+- Publications observées : `8081:80`, `8082:80` et `8083:80`. Les bases utilisaient respectivement `wp-sit_db_data`, `wp-uat_db_data` et `wp-prod_db_data`; les réseaux étaient `wp-sit_default`, `wp-uat_default` et `wp-prod_default`. Les labels étaient `sit`, `uat` et `prod`.
+- Réponses HTTP : pendant l'installation, les trois sites ont redirigé vers l'assistant WordPress (`302`). Après installation de UAT et de la production simulée, les pages d'accueil ont répondu `200`.
+- WordPress a été installé en français sur UAT (« Site de recette ») et sur la production simulée (« Site production simulée »). Les mots de passe générés automatiquement n'ont pas été copiés dans le journal ou dans le dépôt.
+- L'article « Article de recette 01 » a été créé dans la base UAT avec l'API `wp_insert_post` de WordPress, sans enregistrer ni réutiliser de mot de passe d'administration. La page UAT contenait l'article ; la page de production simulée ne le contenait pas.
+- Après `docker compose ... down` de UAT, `docker volume inspect wp-uat_db_data` a confirmé que son volume persistait. Après `up -d`, l'article était toujours visible sur UAT et toujours absent de la production simulée.
+- L'instance SIT facultative a été démarrée. Le conteneur recevait `WORDPRESS_DEBUG=1`, tandis que UAT recevait une valeur vide. La capacité mémoire disponible était d'environ 1,5 Gio après le démarrage des trois environnements.
+
+### Étapes 10 à 13 — matrice, vérification et arrêt
+
+La matrice des paramètres, commandes, preuves et limites est dans `matrice-environnements.md`. Les trois projets ont été arrêtés avec leur nom et leur fichier d'environnement exacts, sans option `-v`. Après arrêt, `docker compose ls` et `docker ps` n'ont affiché aucun projet/conteneur actif ; `docker volume ls` a toujours listé les trois volumes. Aucun mot de passe d'administration ou mot de passe de base n'a été ajouté à R-DEP.

@@ -1,0 +1,11 @@
+services:
+  wordpress:
+    ports: !override
+      - "${HTTP_PORT:?HTTP_PORT doit etre defini}:80"
+    environment:
+      WORDPRESS_DEBUG: "${WP_DEBUG}"
+    labels:
+      cp8.environnement: "${APP_ENV:?APP_ENV doit etre defini}"
+  db:
+    labels:
+      cp8.environnement: "${APP_ENV:?APP_ENV doit etre defini}"
