@@ -63,3 +63,19 @@ unset WORDPRESS_DB_PASSWORD
 Chaque sauvegarde est créée sous `~/cp8/sauvegardes-wp/{uat|prod}/YYYY-MM-DD/` avec `database.sql.gz`, `wordpress.tar.gz` et `TERMINE`. Le script impose `umask 077`, refuse une destination déjà présente, vérifie les archives gzip, la structure tar et la non-vacuité du SQL, puis seulement écrit le marqueur. Une panne peut laisser un dossier partiel sans marqueur ; ne le supprimez pas automatiquement et ne relancez pas sur la même destination.
 
 Code 2 : usage/cible incorrects ; 3 : mot de passe, configuration ou destination refusés ; 4 : outils ou sauvegarde en échec ; 5 : services dans un état incompatible ; 6 : mauvais répertoire. Un marqueur ne prouve ni la restaurabilité applicative ni l'absence d'écritures externes pendant la sauvegarde. Les archives contiennent `wp-config.php` et la base ; elles restent privées, hors dépôt et ne sont jamais versionnées.
+
+## Migration SQL et sauvegarde R-FIL (support 08)
+
+Depuis la racine de R-DEP, `migrate.sh` accepte `apply|backup` et `sit|uat|prod`. Ce lot ne migre que R-FIL SIT ; ne l'exécutez jamais contre WordPress.
+
+```bash
+./scripts/migrate.sh apply sit
+./scripts/check.sh sit
+./scripts/migrate.sh backup sit
+```
+
+`apply` exige le service `db`, vérifie la table `contacts` et l'état de `schema_migrations`, refuse une colonne ou une ligne de suivi incohérente, puis crée et contrôle une sauvegarde avant le DDL. Il ajoute `telephone VARCHAR(30) NULL`, inscrit `001_ajout_telephone` après l'ALTER et compare les anciennes données par empreinte stable. Une seconde application renvoie le code 4 avant nouvelle sauvegarde ou DDL. Le contrôle n'est pas un verrou : le laboratoire suppose un seul opérateur et aucune autre écriture DDL pendant l'export ou la migration.
+
+`backup` n'effectue aucun changement SQL. Les deux modes utilisent la configuration privée du projet Compose ciblé ; les mots de passe proviennent du conteneur et ne figurent ni dans les arguments ni dans la crontab. Les archives sont créées sous `~/cp8/sauvegardes-r-fil/{sit|uat|prod}/YYYY-MM-DD_HH-MM-SS/`, hors dépôt, avec le dump `r-fil-<cible>.sql.gz`. Le script impose `umask 077`, des dossiers privés en mode 700, refuse les collisions, vérifie `gzip -t` et conserve tout fichier partiel pour diagnostic.
+
+Ne lancez aucun job de sauvegarde pendant `apply`. La sonde cron temporaire et sa preuve sont décrites dans [crontab.md](../crontab.md) ; elle a été retirée après une vraie échéance. Code 2 : usage/cible invalide ; 3 : configuration ou migration absente ; 4 : état de schéma, destination ou permission refusé ; 5 : Docker, service ou inspection SQL indisponible ; 6 : mauvais répertoire ; 7 : export, migration ou vérification échouée. Une migration partielle n'est pas réparée automatiquement : conservez le dump et diagnostiquez le schéma réel.

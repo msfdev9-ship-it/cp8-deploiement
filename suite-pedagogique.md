@@ -41,3 +41,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 06 n'est pas acquis :** refaire le test de configuration refusée sans démarrage, puis le contrôle indépendant sur une instance ciblée. Ne pas arrêter ou restaurer plusieurs projets tant que les noms Compose, les ports et les volumes de chaque cible ne sont pas identifiés.
 
 **Passage au support 08 :** poursuivre si les deux sauvegardes sont marquées et vérifiées, la reprise de l'article et du média est visible à l'origine de production simulée, et une nouvelle publication peut être consultée sans apparaître en recette. Si la preuve repose seulement sur `gzip -t` ou un code 0, refaire la vérification applicative ; si le support n'est pas acquis, reprendre la distinction entre SQL, fichiers, URL et volume avant toute migration.
+
+## Support 07 → support 08 — reprise WordPress vers évolution du schéma R-FIL
+
+**Si le support 07 est acquis :** l'apprenant sait distinguer sauvegarde SQL et archive de fichiers, choisir une cible précise, contrôler une reprise et préserver les volumes. Il peut transférer ces réflexes à R-FIL, où l'objectif n'est plus de déplacer un CMS mais de faire évoluer le schéma existant sans perdre les contacts. La sauvegarde précède le DDL ; le registre et la comparaison avant/après établissent des preuves différentes.
+
+**Si le support 07 n'est pas acquis :** reprendre l'identification du projet, des volumes et des archives, ainsi que la validation d'une reprise par le comportement de l'application. Ne pas commencer le lot 8 tant que l'apprenant confond export SQL, fichiers WordPress et données de R-FIL, ou ne sait pas refuser une cible ambiguë. Les tables WordPress ne doivent jamais être touchées pendant cette migration.
+
+**Passage au support 09 :** poursuivre lorsque `001_ajout_telephone` est suivi dans SIT, la colonne est nullable, les dix contacts sont inchangés, une seconde application est refusée, l'application reste disponible et une échéance cron a réellement produit un dump vérifié. Retirer la sonde avant l'arrêt de SIT. Si l'un de ces états n'est pas démontré, diagnostiquer le registre, le schéma ou le contexte cron avant d'ajouter les premiers tests.

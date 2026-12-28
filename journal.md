@@ -420,3 +420,34 @@ Date : 28/12/2026
 ### Fermeture
 
 - UAT et PROD ont été arrêtés avec `down`, sans `-v`. Aucun conteneur ne reste actif. Les volumes DB, les deux volumes nommés WordPress et les huit volumes anonymes sont conservés ; les archives restent hors dépôt. La sauvegarde ne garantit pas à elle seule l'absence d'un autre écrivain et les extractions superposent les fichiers sans purger les fichiers supplémentaires.
+
+## Lot 8 — migration SQL et tâche planifiée R-FIL
+
+Date : 28/12/2026
+
+### État initial et prérequis
+
+- Le support 07 était commité (`a0e4bc8`) et le dépôt propre. Aucun conteneur ne tournait ; `r-fil-sit_db_data` et les volumes WordPress restaient conservés. Les fichiers personnels `.env.sit` sont restés ignorés par Git.
+- Le service `cron` était déjà installé, activé et actif. La crontab utilisateur `alex` était absente ; aucune tâche existante n'a donc été remplacée. Le poste est Xubuntu/Linux et non WSL : aucune modification de `wsl.conf`, installation de paquet ou commande `wsl --shutdown` n'a été nécessaire.
+- Le shell courant ne disposait pas directement du groupe Docker actif ; les opérations Docker ont été exécutées avec `sg docker`. Cette adaptation a aussi été nécessaire dans la sonde cron.
+- `deploy.sh sit` a démarré uniquement `r-fil-sit` sur le port 8084. La première requête de disponibilité a rencontré le démarrage différé de MariaDB (503), puis le contrôle borné a réussi. Avant migration : dix contacts, table `contacts` en InnoDB, aucune colonne `telephone` et aucune table `schema_migrations`.
+
+### Migration et refus de seconde application
+
+- Ajout de `migrations/001_ajout_telephone.sql` : création InnoDB de `schema_migrations`, ajout de `telephone VARCHAR(30) NULL`, puis insertion de la version après l'ALTER. Aucun fichier `r-fil/db/init/` n'a été modifié.
+- Ajout de `scripts/migrate.sh apply|backup {sit|uat|prod}`. Il sélectionne le projet et le fichier local, contrôle le registre et le schéma, sauvegarde avant DDL, vérifie gzip et empreinte les colonnes d'origine. `bash -n` a réussi.
+- `apply sit` a créé la sauvegarde préalable `~/cp8/sauvegardes-r-fil/sit/2026-12-28_17-26-29/r-fil-sit.sql.gz` (1 238 octets), puis la migration. La colonne observée est `varchar(30):YES`, le registre contient une entrée et les dix contacts sont inchangés (SHA-256 `5c27f31bdd6c90d0ff4603ad5370f62c2cccecfa3718859e8ef9b67e138fd36c`). `check.sh sit` et `/` ont répondu 200.
+- La seconde commande `apply sit` a rendu le code 4 avec le message de migration déjà enregistrée ; le nombre de dossiers de sauvegarde n'a pas augmenté. Aucune nouvelle instruction SQL n'a été exécutée.
+- Après ajout d'un garde-fou contre les chemins de sauvegarde situés dans le dépôt, SIT a été relancé pour une vérification finale : la seconde application a encore été refusée sans nouveau dump, le mode `backup` a créé `2026-12-28_17-32-11/r-fil-sit.sql.gz` (1 400 octets, mode 600) et HTTP est resté à 200. SIT a été arrêté de nouveau sans supprimer son volume.
+
+### Sauvegarde et cron
+
+- Le premier test manuel de `backup sit` a révélé l'absence d'`umask 077` dans la version initiale du script : deux dumps créés en mode 664 étaient dans des dossiers 700. Le script a été corrigé avec `umask 077` et les deux fichiers existants ont été restreints à 600. Le nouveau test manuel du 17:27:24 a produit un dump gzip de 1 400 octets en mode 600.
+- Une sonde temporaire utilisateur, avec `SHELL=/bin/bash`, un `PATH` explicite et un appel `/usr/bin/sg docker`, a été installée sans `sudo`. Le 28/12/2026 à 17:28:02 CET, cron a réellement exécuté `backup sit` et journalisé le nouveau chemin `~/cp8/sauvegardes-r-fil/sit/2026-12-28_17-28-02/r-fil-sit.sql.gz` (1 400 octets). `gzip -t` a réussi ; le dossier est en mode 700, le dump en mode 600 et le journal `~/cp8/cron-r-fil.log` en mode 600.
+- La crontab temporaire a été comparée à son fichier d'installation, retirée, puis vérifiée à l'état initial absent. SIT a été arrêté avec `down` sans `-v` ; `r-fil-sit_db_data` existe toujours. Les sauvegardes et le journal restent hors dépôt. Aucun service WordPress n'a été démarré ou modifié.
+
+### Documentation et limites
+
+- Création de `crontab.md` et `faisabilite-08.md`, mise à jour de la procédure, du manifeste, du README, de la documentation des scripts et de la suite pédagogique 07→08.
+- Le cron du poste fonctionne uniquement si le moteur Docker est disponible et si le compte a ses droits ; cette machine nécessitait `sg docker`. Une tâche cron ne tourne pas quand l'hôte est arrêté. Les données SQL et le code applicatif sont versionnés séparément ; seuls les schémas SIT ont été migrés.
+- ShellCheck n'est pas installé. Les dumps ne sont ni chiffrés ni versionnés ; ils sont réservés à ce laboratoire et ne sont pas des sauvegardes de production.

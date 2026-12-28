@@ -297,3 +297,42 @@ docker volume inspect r-fil-sit_db_data
 ```
 
 N'utilisez pas `down -v`. Ne démarrez pas UAT ou production simulée sans configuration locale complète, vérification de leurs ports et validation du formateur.
+
+## Support 08 — migration et sauvegarde planifiée de R-FIL SIT
+
+Cette procédure vise uniquement le projet `r-fil-sit`, son port 8084 et son volume DB `r-fil-sit_db_data`. Les projets WordPress, UAT et production simulée ne sont pas concernés. Le lot suppose un seul opérateur et aucune écriture concurrente pendant l'export ou le DDL.
+
+Depuis la racine de R-DEP, vérifiez que la configuration SIT est ignorée par Git, puis déployez et relevez l'état initial avant toute migration :
+
+```bash
+git check-ignore -v r-fil/.env.sit
+./scripts/deploy.sh sit
+./scripts/check.sh sit
+curl -i http://127.0.0.1:8084/
+```
+
+L'état attendu avant le premier passage est dix contacts, sans colonne `telephone` et sans entrée `001_ajout_telephone`. Si les données, la colonne ou le registre ne correspondent pas, arrêtez-vous : ne réinitialisez pas le volume et ne modifiez pas `db/init/`.
+
+Appliquez ensuite une seule fois la migration versionnée. Le script contrôle les états réels, sauvegarde avant le DDL, ajoute `telephone VARCHAR(30) NULL`, inscrit le numéro de migration après l'ALTER et compare les valeurs d'origine :
+
+```bash
+./scripts/migrate.sh apply sit
+./scripts/check.sh sit
+curl -i http://127.0.0.1:8084/
+```
+
+Un second `apply sit` est attendu en refus code 4, avant une nouvelle sauvegarde ou une instruction DDL. Une colonne sans entrée de suivi, ou l'inverse, est une dérive à examiner ; ne supprimez pas de ligne de registre et ne relancez pas le SQL pour masquer l'écart. Le script ne remplit pas de numéros de téléphone et ne change pas `APP_VERSION`.
+
+Pour une sauvegarde hors migration, exécutez `./scripts/migrate.sh backup sit`. Avant `apply`, retirez ou suspendez toute tâche planifiée qui pourrait sauvegarder simultanément. Les dumps datés restent sous `~/cp8/sauvegardes-r-fil/sit/`, hors dépôt et privés ; conservez-les pour diagnostic ou restauration encadrée. Aucun retour arrière destructif n'est demandé.
+
+La crontab, ses préconditions, la preuve de l'échéance réelle et le retrait de la sonde temporaire sont décrits dans [crontab.md](./crontab.md). Utilisez la crontab de l'utilisateur, conservez ses autres lignes et n'ajoutez jamais `sudo` à la tâche. Sur Linux avec Docker inaccessible dans le shell courant, le laboratoire peut nécessiter un appel explicite avec `sg docker`, documenté pour cette machine. WSL n'est pas utilisé ici : ne lancez pas `wsl --shutdown`.
+
+Après les vérifications, retirez seulement la sonde du lot 8, vérifiez la crontab restante, puis arrêtez SIT sans supprimer son volume :
+
+```bash
+HTTP_PORT=8084 APP_ENV=sit docker compose -p r-fil-sit \
+  --env-file r-fil/.env.sit -f r-fil/compose.yaml down
+docker volume ls
+```
+
+N'ajoutez pas `-v`. La colonne, le registre, le volume et les sauvegardes restent en place pour la suite du parcours.
