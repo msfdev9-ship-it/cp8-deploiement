@@ -9,3 +9,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 02 n'est pas acquis :** avant de lancer plusieurs instances, refaire le diagnostic du port occupé et du mauvais montage. Vérifier que l'apprenant sait identifier le conteneur responsable, expliquer pourquoi deux publications identiques échouent et confirmer qu'une restauration ciblée ne supprime pas les données. Ne pas poursuivre vers l'isolation multi-environnements tant que ces vérifications ne sont pas comprises.
 
 **Passage au support 04 :** poursuivre lorsque les deux instances UAT et production simulée ont des ports et volumes distincts, que la configuration fusionnée a été contrôlée et qu'aucun secret n'a été ajouté au dépôt. Si ces preuves manquent, reprendre d'abord les commandes `docker compose config`, `docker ps` et `docker volume ls` du support 03.
+
+## Support 03 → support 04 — environnements séparés vers inventaire traçable
+
+**Si le support 03 est acquis :** l'apprenant a distingué ports, projets, réseaux et volumes, validé qu'un contenu UAT ne fuit pas vers la production simulée, et conservé la base après un redémarrage. Il peut maintenant inventorier ce qui tourne dans ces environnements et séparer une version déclarée d'une version mesurée ou verrouillée.
+
+**Si le support 03 n'est pas acquis :** reprendre la fusion Compose, le contrôle des variables obligatoires et les preuves d'isolation avec `docker compose config`, `docker ps` et `docker volume ls`. Ne pas ajouter de nouveau service tant que les noms de projet et les données persistantes ne sont pas distingués.
+
+**Passage au support 05 :** poursuivre lorsque le manifeste associe chaque version à une source et une commande, et expose ses incertitudes sans recopier de secret. Si une déclaration, un verrou npm ou un tag d'image est encore présenté comme une mesure, corriger ces lignes avant d'écrire et rejouer une procédure de déploiement manuel.

@@ -259,3 +259,65 @@ Date : 28/12/2026
 ### Étapes 10 à 13 — matrice, vérification et arrêt
 
 La matrice des paramètres, commandes, preuves et limites est dans `matrice-environnements.md`. Les trois projets ont été arrêtés avec leur nom et leur fichier d'environnement exacts, sans option `-v`. Après arrêt, `docker compose ls` et `docker ps` n'ont affiché aucun projet/conteneur actif ; `docker volume ls` a toujours listé les trois volumes. Aucun mot de passe d'administration ou mot de passe de base n'a été ajouté à R-DEP.
+
+## Lot 4 — versions, dépendances et manifeste
+
+Date : 28/12/2026
+
+### Étapes 1 et 2 — état initial, origine et copie de R-FIL
+
+- Répertoire : `~/cp8/cp8-deploiement`
+- État initial : arbre Git propre après le commit du support 03 ; `docker ps` vide. Les chemins `~/cp8/cp8-r-fil/` et `r-fil/` n'existaient pas. Les volumes des supports précédents ont été conservés.
+- Clone source : `git clone https://github.com/MSF-Alexis/cp8-r-fil.git`; `git log -1` a relevé le commit `012f9636c63ca283e87ad1a05de43a89c00ab676`.
+- Origine Docker : `awesome-compose` était au commit `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`.
+- Copie dans `r-fil/` : `compose.yaml`, `README.md`, `.env.example`, `.gitignore`, `app/` et `db/`. `r-fil/.git` n'existe pas.
+
+### Étape 3 — configuration locale
+
+- `cp .env.example .env` a créé `r-fil/.env`, puis deux mots de passe aléatoires propres au laboratoire ont été écrits localement sans être affichés ou consignés.
+- Depuis la racine de R-DEP, `git check-ignore -v r-fil/.env` a affiché `r-fil/.gitignore:2:.env`.
+- Depuis `r-fil/`, `docker compose config --quiet` a réussi avec le code 0 et sans imprimer la configuration résolue.
+
+### Étapes 4 à 6 — démarrage, disponibilité et première mesure
+
+- Port 8080 : aucun écouteur observé avant le démarrage.
+- `docker compose up -d --build` a construit `r-fil-web:dev` depuis `php:8.5-apache`, puis démarré `web` et `db`.
+- Les premières requêtes `/` et `/sante.php` ont répondu `503`; le journal PHP indiquait `SQLSTATE[HY000] [2002] Connection refused` pendant l'initialisation de MariaDB. Le journal DB a ensuite indiqué `ready for connections`; le service n'a pas été réinitialisé.
+- Les requêtes suivantes ont répondu `200`. La page listait dix contacts fictifs et `/sante.php` renvoyait `OK contacts=10`.
+- `docker compose ps`, `docker compose logs --tail 30` et `docker compose config --quiet` ont été utilisés pour vérifier l'état et séparer le démarrage du test HTTP.
+
+### Étape 5 — runtime, extensions et images R-FIL
+
+- `docker compose exec web php -v` : PHP `8.5.14` CLI ; la réponse HTTP indiquait Apache `2.4.72` et PHP `8.5.14`.
+- `docker compose exec web php -m` : `pdo_mysql` présent. Aucun numéro de version autonome du module n'est établi.
+- `docker compose exec db mariadb --version` : client MariaDB `15.2`. Le journal du serveur identifiait MariaDB `11.8.10-MariaDB-ubu2404`, prête sur le port 3306.
+- `docker compose images` et `docker image inspect` : image `r-fil-web:dev`, ID local `sha256:22b8f79458d8432406a3f31c5f21570c68af4beeb01ea8d17cccd1e7cf497984`, plateforme `amd64`; image `mariadb:11.8`, ID local `sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8`.
+- BuildKit a rapporté la résolution de `php:8.5-apache` vers `sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714a634f2b2d5e`. Le tag PHP de base n'était pas ensuite inspectable comme image locale. Cette incertitude et la limite du relevé sont décrites dans le manifeste.
+
+### Étape 7 — inventaire de R-WP
+
+- La recette UAT a été démarrée avec ses options du support 03, sans supprimer son volume. La page a répondu `200` et son article de recette était toujours présent.
+- `docker compose exec wordpress php -v` : PHP `8.3.38`; `php -m` a relevé `mysqli`, `mysqlnd` et `PDO`, mais pas `pdo_mysql`.
+- `grep -n wp_version /var/www/html/wp-includes/version.php` a relevé WordPress `7.2`.
+- Le client MariaDB affichait `15.2`; les journaux du serveur indiquaient `11.8.10-MariaDB-ubu2404`, `ready for connections`, et un avertissement sur `default-authentication-plugin`. Le serveur a fonctionné sans modification du Compose.
+- `docker compose images` / `docker image inspect` : `wordpress:latest` ID local `sha256:02ef7e6591ddaf2d34d17412c4b2119a49097a125739e59ff4cac4c7866e47e8`; `mariadb:11.8` est la même image locale que celle de R-FIL.
+- Volume observé : `wp-uat_db_data`, conservé.
+
+### Étape 8 — déclarations et verrou de R-NODE
+
+- Le clone awesome-compose était toujours à `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`.
+- Dans `nginx-nodejs-redis/web/package.json`, Express est déclaré `^4.22.3` et le client npm `redis` `3.1.2`. Le verrou indique Express `4.22.3` et `redis` `3.1.2`. `compose.yaml` déclare séparément le service serveur `redis:alpine`; `web/Dockerfile` déclare `node:26-alpine`.
+- Le projet R-NODE n'a pas été démarré ; aucune installation ni commande d'audit n'a été lancée. L'ancien numéro majeur du client redis est noté comme point de revue, pas comme preuve de vulnérabilité.
+
+### Étapes 9 et 10 — support PHP et manifeste
+
+- Sources consultées le 28/12/2026 : [PHP supported versions](https://www.php.net/supported-versions.php) et [endoflife.date/php](https://endoflife.date/php), page mise à jour le 20/12/2026.
+- PHP 8.5 : support actif jusqu'au 31/12/2027 et support de sécurité jusqu'au 31/12/2029. PHP 8.3 : support actif terminé le 31/12/2025, support de sécurité jusqu'au 31/12/2027.
+- `manifeste-deploiement.md` sépare les versions déclarées, constatées et verrouillées, donne une commande de preuve et sa limite, et ne contient aucun mot de passe ni sortie complète de configuration.
+- Les images n'ont pas été retéléchargées ou reconstruites entre les relevés. Aucune version n'a été mise à jour.
+
+### Étapes 11 et 12 — revue et arrêt
+
+- `r-fil/.env` est resté exclu par `r-fil/.gitignore`. Le commit inclut la copie source autorisée et les livrables documentaires, pas le fichier `.env`.
+- R-FIL et UAT ont été arrêtés sans `-v`. `docker ps` et `docker compose ls` étaient vides ; `r-fil_db_data` et `wp-uat_db_data` existaient toujours.
+- La relecture formative n'a pas été simulée.
