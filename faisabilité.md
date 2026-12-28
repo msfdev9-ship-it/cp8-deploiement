@@ -1,0 +1,41 @@
+# Faisabilité du support 02
+
+Date du bilan : 28/12/2026
+
+## Étape 1 – Contrôler l’état de départ
+
+**Statut : faisable avec le support uniquement.**
+
+Les commandes sont indiquées, leurs résultats sont décrits, et les dossiers livrables peuvent être créés. Le support ne précise pas explicitement que `docker ps` peut retourner une erreur de permission pour le groupe Docker, mais ce cas peut être traité hors support par l’environnement Linux.
+
+## Étape 2 – Démarrer R-PHP comme témoin
+
+**Statut : faisable avec le support uniquement.**
+
+Le lancement, la vérification HTTP et la lecture de `docker ps` sont explicitement décrits. Le support mentionne que la première attente peut être nécessaire seulement indirectement pour R-WP; sur cette machine, R-PHP a aussi nécessité quelques secondes avant la réponse HTTP.
+
+## Étape 3 – lancer R-WP, premier incident
+
+**Statut : faisable avec le support uniquement.**
+
+Le support demande explicitement de lire Compose, lancer R-WP et conserver l'erreur sans correction. Le téléchargement initial peut prendre plus ou moins de temps selon le réseau et le cache Docker, mais cette variation n'empêche pas l'exercice.
+
+## Étape 4 – diagnostiquer le conflit de port
+
+**Statut : faisable avec le support uniquement.**
+
+Toutes les commandes de diagnostic, leur objectif et les critères d'observation sont indiqués. Sur cette machine, `docker compose logs --tail 20` ne contenait aucun message d'erreur de MariaDB avant que le conteneur ne démarre: cela correspond à un blocage antérieur au démarrage applicatif.
+
+## Étape 5 – corriger au plus juste et vérifier R-WP
+
+**Statut : faisable avec le support uniquement.**
+
+La correction consiste à arrêter R-PHP, à relancer R-WP et à vérifier HTTP. Le support avertit clairement de ne pas utiliser `-v` et explique que le volume `db_data` doit être conservé. La réponse réelle peut être `302` vers la page d'installation plutôt qu'un contenu HTML final; le support demande de relever le statut réel.
+
+## Étape 6 – suivre le trajet d'une requête et la résolution de db
+
+**Statut : faisable avec le support uniquement.**
+
+Les commandes de résolution, les sorties attendues et les notions de réseau sont décrites. Cette machine a confirmé `172.19.0.3` pour `db`, `::1` pour `localhost` dans le conteneur, le réseau `wordpress-mysql_default`, ainsi que l’absence de publication de `3306` sur l’hôte.
+
+**Point à améliorer dans le support :** préciser que les adresses IP sont dynamiques au démarrage et peuvent être différentes d'un essai à l'autre, comme indiqué dans l'encadré, afin que les apprenants ne recopient pas les valeurs comme constantes.

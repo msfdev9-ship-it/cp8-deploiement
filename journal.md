@@ -132,3 +132,67 @@ Dans `compose.yaml`, `80:80` publie le port 80 de l'hôte sur le port 80 du cont
 - Incident : l'accès direct à Docker sans nouvelle session pouvait produire `permission denied` sur `/var/run/docker.sock`.
 - Diagnostic : le shell courant ne reflétait pas immédiatement l'appartenance au groupe `docker`.
 - Correction : les opérations Docker ont été exécutées dans une session avec le groupe `docker`; sur une nouvelle session Linux normale, `docker compose` doit également devenir accessible sans `sudo`.
+
+## Lot 2
+
+Date: 28/12/2026
+État de départ: R-DEP contient README.md, journal.md et procedure-demarrage.md; l’arbre Git était propre; aucun conteneur du parcours n’était en cours d’exécution.
+
+## Lot 2
+
+Date : 28/12/2026
+
+### Étapes 1-2 – état de départ et témoin R-PHP
+
+- Répertoire : `~/cp8/cp8-deploiement`
+- Commande : `mkdir incidents schemas; ls; git status`
+- Rôle : créer les dossiers livrables et vérifier l’état du dépôt.
+- Observation : les dossiers `incidents/` et `schemas/` ont été créés. L’arbre Git était propre.
+
+- Répertoire : `~/cp8/awesome-compose/apache-php`
+- Commandes : `docker compose up -d`, `curl -i http://localhost`, `docker ps`
+- Rôle : démarrer R-PHP comme témoin occupant le port 80.
+- Observation : juste après `up -d`, une première vérification a pu recevoir `Empty reply from server` pendant l’initialisation; après quelques secondes, `curl -i` a obtenu `HTTP/1.1 200 OK` avec `<h1>Hello World!</h1>`. `docker ps` montre le conteneur `apache-php-web-1`, avec `0.0.0.0:80->80/tcp`.
+
+### Étape 3 – lancement de R-WP, premier incident
+
+- Répertoire : `~/cp8/awesome-compose/wordpress-mysql`
+- Commandes : `cat compose.yaml`, `grep -n "80:80" compose.yaml`, `docker compose up -d`
+- Rôle : lire la configuration puis provoquer volontairement le conflit de port.
+- Observation : `compose.yaml` déclare `db` avec `mariadb:11.8`, un volume nommé `db_data`, et `wordpress` avec `ports: 80:80`. Les deux conteneurs ont été créés, mais WordPress n'a pas démarré.
+- Ligne exacte d'erreur : `Bind for 0.0.0.0:80 failed: port is already allocated`
+- Code de sortie : `docker compose up -d` a échoué avec un code différent de 0.
+
+### Étape 4 – diagnostic du conflit de port
+
+- Répertoire : `~/cp8/awesome-compose/wordpress-mysql`
+- Commandes : `docker compose ps`, `docker ps -a`, `docker compose logs --tail 20`, `ss -ltnp`, `curl -i http://localhost`, `echo $?`
+- Réponse à la première erreur : elle intervient à la publication du port lors de la création/démarrage réseau du conteneur WordPress, pas au téléchargement des images ni à l'exécution PHP.
+- États réels : `wordpress-mysql-db-1` est `Created` et `wordpress-mysql-wordpress-1` est `Created`; aucun des deux n'est `Up`. R-PHP reste `Up`.
+- Port 80 : `apache-php-web-1` publie `0.0.0.0:80->80/tcp` dans `docker ps`; cette ligne prouve son occupation.
+- Réponse curl : elle vient de R-PHP Apache/PHP, qui affiche encore `<h1>Hello World!</h1>`. Cette page ne prouve pas que R-WP fonctionne.
+- Journaux db : aucun message d'erreur ou d'avertissement exploitable n'a été écrit avant l'échec de publication; les conteneurs créés n'ont pas démarré.
+- Hypothèse : R-WP ne peut pas publier son port 80 parce que R-PHP publie déjà ce même port; l'indice est l'erreur `port is already allocated` avec la présence de R-PHP sur `0.0.0.0:80`.
+
+### Étape 5 – correction minimale du conflit de port
+
+- Répertoire : `~/cp8/awesome-compose/apache-php`
+- Commande : `docker compose down`
+- Rôle : libérer le port 80 occupé par R-PHP uniquement.
+- Observation : R-PHP et son réseau ont été supprimés; aucun volume n'a été supprimé.
+
+- Répertoire : `~/cp8/awesome-compose/wordpress-mysql`
+- Commandes : `docker compose up -d`, `docker compose ps`, `docker ps`, `curl -i http://localhost`
+- Rôle : relancer R-WP après la libération du port.
+- Observation : `db` et `wordpress` sont tous deux `Up`. `curl -i` retourne `HTTP/1.1 302 Found`, avec `Location: http://localhost/wp-admin/install.php` et l'en-tête `X-Redirect-By: WordPress`, donc la réponse vient de WordPress et non de R-PHP.
+- Vérification MariaDB : `docker compose logs --tail 20 db` indique que MariaDB 11.8.10 est prête sur le port 3306. Elle contient l'avertissement `default-authentication-plugin is MySQL 5.6 / 5.7 compatible option. To be implemented in later versions.` Ceci est un avertissement de compatibilité dans cet exemple, pas une preuve que WordPress est installé.
+
+### Étape 6 – résolution du nom db
+
+- Répertoire : `~/cp8/awesome-compose/wordpress-mysql`
+- Commandes : `docker compose exec wordpress getent hosts db`, `getent hosts inexistant`, `getent hosts localhost`, `docker network ls`, `docker network inspect wordpress-mysql_default`, `ss -ltnp`, `grep -n "DB_HOST" compose.yaml`
+- Observation : dans WordPress, `getent hosts db` retourne `172.19.0.3 db` et le code 0. `inexistant` ne retourne rien et son code est 2.
+- Réseau : `docker network inspect` confirme le réseau `wordpress-mysql_default` et les adresses `172.19.0.2` pour WordPress et `172.19.0.3` pour db.
+- Localhost : dans le conteneur, `getent hosts localhost` retourne l'adresse IPv6 `::1`; sur le poste hôte, `getent hosts localhost` retourne également `::1 localhost.localdomain` dans cette observation. WordPress qui utiliserait `localhost` comme base tenterait donc son propre conteneur, pas le conteneur db.
+- Configuration : `compose.yaml` utilise `WORDPRESS_DB_HOST=db`.
+- Adresses dynamiques : la réponse ne doit pas figer `172.19.0.3`, car l'adresse est attribuée dynamiquement; le nom stable `db` doit être utilisé.
