@@ -215,3 +215,10 @@ Date : 28/12/2026
 - Correction : restauration uniquement de `compose.yaml` avec `git restore`; recréation du conteneur nécessaire parce que sa configuration Compose avait changé.
 - Vérification : `/var/www/html` contient `Dockerfile` et `index.php`; `curl -i` retourne `HTTP/1.1 200 OK` avec `<h1>Hello World!</h1>`.
 - Éléments laissés : `~/cp8/compose-r-php.sauvegarde.yaml` reste disponible comme sauvegarde, et le dossier vide `app-faute/` reste sur le système jusqu'au nettoyage prévu ultérieurement. Git ne suivait pas le dossier vide, mais il n'a pas été supprimé automatiquement.
+
+### Étapes 9-12 – marge, rédaction et schéma
+
+- Répertoire : `~/cp8/cp8-deploiement`
+- Fichiers créés : `incidents/incident-01-port.md`, `incidents/incident-02-montage.md`, `schemas/trajet-requete-r-wp.md`.
+- Observation : les fiches séparent symptôme, hypothèse, cause, diagnostic, correction et vérification. Le schéma est suivi d'un équivalent textuel et d'un tableau visuel.
+- Vérification finale : aucun volume n'a été supprimé; les données R-WP restent dans `db_data` si elles avaient été créées.
