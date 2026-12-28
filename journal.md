@@ -125,6 +125,10 @@ Dans `compose.yaml`, `80:80` publie le port 80 de l'hôte sur le port 80 du cont
 - Diagnostic : Apache n'était pas encore prêt alors que le conteneur venait de démarrer.
 - Correction : une seconde vérification après quelques secondes a obtenu `HTTP/1.1 200 OK`.
 
+- Incident : lors du rejeu autonome, le premier `curl` a été envoyé trop tôt et a renvoyé le code de sortie 52.
+- Diagnostic : `docker compose up -d` ne garantit pas que Apache a terminé son initialisation.
+- Correction : la procédure doit attendre explicitement quelques secondes avant la vérification après un nouveau démarrage.
+
 - Incident : l'accès direct à Docker sans nouvelle session pouvait produire `permission denied` sur `/var/run/docker.sock`.
 - Diagnostic : le shell courant ne reflétait pas immédiatement l'appartenance au groupe `docker`.
 - Correction : les opérations Docker ont été exécutées dans une session avec le groupe `docker`; sur une nouvelle session Linux normale, `docker compose` doit également devenir accessible sans `sudo`.

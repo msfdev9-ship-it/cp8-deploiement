@@ -132,9 +132,10 @@ Commande :
 docker compose up -d
 ```
 
-Attendez quelques secondes, puis :
+Attendez explicitement quelques secondes avant la vérification :
 
 ```bash
+sleep 3
 curl -i http://localhost
 echo $?
 ```
