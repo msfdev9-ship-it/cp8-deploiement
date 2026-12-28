@@ -39,3 +39,17 @@ La correction consiste à arrêter R-PHP, à relancer R-WP et à vérifier HTTP.
 Les commandes de résolution, les sorties attendues et les notions de réseau sont décrites. Cette machine a confirmé `172.19.0.3` pour `db`, `::1` pour `localhost` dans le conteneur, le réseau `wordpress-mysql_default`, ainsi que l’absence de publication de `3306` sur l’hôte.
 
 **Point à améliorer dans le support :** préciser que les adresses IP sont dynamiques au démarrage et peuvent être différentes d'un essai à l'autre, comme indiqué dans l'encadré, afin que les apprenants ne recopient pas les valeurs comme constantes.
+
+## Étape 7 – provoquer le mauvais chemin de montage
+
+**Statut : faisable avec le support uniquement.**
+
+Le support décrit précisément la ligne à remplacer, la sauvegarde du fichier et les observations attendues. Sur cette machine, Docker a créé `app-faute/` avec le propriétaire `root:root`, comme annoncé, et Apache a retourné `403 Forbidden`.
+
+## Étape 8 – diagnostiquer, corriger et vérifier le montage
+
+**Statut : faisable avec le support uniquement.**
+
+Les commandes permettent de comparer l'intérieur du conteneur, le dossier hôte et Compose. `git restore compose.yaml` remet uniquement le fichier du clone à son état suivi. Le dossier `app-faute/` reste bien à part du suivi Git.
+
+**Point à améliorer dans le support :** indiquer clairement, avant `cp`, que `~/cp8/compose-r-php.sauvegarde.yaml` devient un fichier externe au dépôt R-DEP et ne doit pas être ajouté par erreur au journal ou aux commits. Sur cette reproduction, il a été correctement conservé hors du dépôt R-DEP.

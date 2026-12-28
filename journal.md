@@ -196,3 +196,22 @@ Date : 28/12/2026
 - Localhost : dans le conteneur, `getent hosts localhost` retourne l'adresse IPv6 `::1`; sur le poste hôte, `getent hosts localhost` retourne également `::1 localhost.localdomain` dans cette observation. WordPress qui utiliserait `localhost` comme base tenterait donc son propre conteneur, pas le conteneur db.
 - Configuration : `compose.yaml` utilise `WORDPRESS_DB_HOST=db`.
 - Adresses dynamiques : la réponse ne doit pas figer `172.19.0.3`, car l'adresse est attribuée dynamiquement; le nom stable `db` doit être utilisé.
+
+### Étape 7 – faute volontaire de chemin de montage
+
+- Répertoire : `~/cp8/awesome-compose/apache-php`
+- Commandes : `cp compose.yaml ~/cp8/compose-r-php.sauvegarde.yaml`, `git diff`, `docker compose up -d`, `docker compose ps`, `curl -i http://localhost`
+- Modification : une seule ligne a été remplacée; `./app` est devenu `./app-faute`, toujours monté sur `/var/www/html/`.
+- Observation : `git diff` montre une suppression et une insertion de cette ligne uniquement. Le conteneur démarre (`Up`) mais `curl -i` retourne `HTTP/1.1 403 Forbidden`.
+- Effet Docker : Docker a créé `app-faute/` comme dossier vide sur l'hôte. Ce dossier appartient à `root:root` dans cette observation.
+- Hypothèse : le contenu `index.php` n'est plus exposé sous `/var/www/html` parce que la source du montage désigne un autre dossier vide.
+
+### Étape 8 – diagnostic et correction du montage
+
+- Répertoire : `~/cp8/awesome-compose/apache-php`
+- Commandes : `docker compose exec web ls -l /var/www/html`, `ls -l`, `cat compose.yaml`, `git restore compose.yaml`, `git diff`, `docker compose up -d`, `docker compose exec web ls -l /var/www/html`, `curl -i http://localhost`
+- Comparaison : `/var/www/html` dans le conteneur ne contenait que deux entrées `.` et `..`; `app/` sur l'hôte contient `Dockerfile` et `index.php`.
+- Cause retenue : le montage `./app-faute:/var/www/html/` a masqué le contenu normal avec un dossier vide. Ce n'était pas un problème de droits sur `index.php`; Apache ne trouvait pas de fichier dans le dossier servi.
+- Correction : restauration uniquement de `compose.yaml` avec `git restore`; recréation du conteneur nécessaire parce que sa configuration Compose avait changé.
+- Vérification : `/var/www/html` contient `Dockerfile` et `index.php`; `curl -i` retourne `HTTP/1.1 200 OK` avec `<h1>Hello World!</h1>`.
+- Éléments laissés : `~/cp8/compose-r-php.sauvegarde.yaml` reste disponible comme sauvegarde, et le dossier vide `app-faute/` reste sur le système jusqu'au nettoyage prévu ultérieurement. Git ne suivait pas le dossier vide, mais il n'a pas été supprimé automatiquement.
