@@ -49,3 +49,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 07 n'est pas acquis :** reprendre l'identification du projet, des volumes et des archives, ainsi que la validation d'une reprise par le comportement de l'application. Ne pas commencer le lot 8 tant que l'apprenant confond export SQL, fichiers WordPress et données de R-FIL, ou ne sait pas refuser une cible ambiguë. Les tables WordPress ne doivent jamais être touchées pendant cette migration.
 
 **Passage au support 09 :** poursuivre lorsque `001_ajout_telephone` est suivi dans SIT, la colonne est nullable, les dix contacts sont inchangés, une seconde application est refusée, l'application reste disponible et une échéance cron a réellement produit un dump vérifié. Retirer la sonde avant l'arrêt de SIT. Si l'un de ces états n'est pas démontré, diagnostiquer le registre, le schéma ou le contexte cron avant d'ajouter les premiers tests.
+
+## Support 08 → support 09 — évolution de schéma vers preuves de non-régression
+
+**Si le support 08 est acquis :** l'apprenant sait identifier le schéma réellement appliqué, sauvegarder avant DDL, refuser une seconde migration et vérifier une échéance planifiée. Il peut maintenant transformer ces états en contrats HTTP observables et démontrer qu'une application retrouve le nominal après réparation. Le registre de migration ne remplace ni les assertions métier ni le contrôle du comportement dégradé.
+
+**Si le support 08 n'est pas acquis :** vérifier d'abord que SIT est bien la seule cible, que `telephone` et son suivi existent, que les dix lignes sont intactes et que la sonde cron est retirée. Ne lancez pas de panne tant qu'une sauvegarde vérifiée n'est pas disponible ou qu'un état de schéma reste ambigu. Ne réinitialisez ni le volume ni les données pour faire passer les tests.
+
+**Passage au support 10 :** poursuivre lorsque le nominal a été vert, rouge puis vert après arrêt/rétablissement de la base, puis rouge et vert après la panne/réparation de schéma ; `check.sh` impose le nominal et ne valide pas la santé seule. Si la santé reste verte pendant que la page échoue, expliquer précisément cette limite avant d'aborder la recherche et la correction de vulnérabilités.

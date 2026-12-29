@@ -336,3 +336,40 @@ docker volume ls
 ```
 
 N'ajoutez pas `-v`. La colonne, le registre, le volume et les sauvegardes restent en place pour la suite du parcours.
+
+## Support 09 — tests d'intégration et pannes contrôlées
+
+Le périmètre reste `r-fil-sit` sur le port 8084. Vérifiez que la base est migrée, que `ville` et `telephone` sont présentes, que dix contacts sont conservés, que `001_ajout_telephone` est suivi et que la sonde cron du support 08 a été retirée. Les tests ne lancent ni Docker ni SQL. Ne les exécutez pas sur WordPress ou avec des données réelles.
+
+Node.js doit fournir `node --test`, `fetch` et `AbortSignal.timeout`. La séance a utilisé Node 24.19.0 (branche LTS), sans `npm install`. Créez le répertoire de test seulement s'il est absent ; les copies de `check.sh`, de son README et de cette procédure sont conservées hors dépôt avant modification.
+
+Avec SIT démarré et disponible, exécutez d'abord le nominal :
+
+```bash
+R_FIL_ENV=sit R_FIL_MODE=nominal node --test --test-concurrency=1 tests/r-fil.test.js
+```
+
+Il attend HTTP 200 sur `/`, le contact `claire.martin@example.com`, puis HTTP 200 et `OK contacts=10` sur `/sante.php`. Chaque appel utilise une redirection manuelle et un délai de 5 secondes. Laissez les assertions inchangées pendant les incidents.
+
+Pour le contrat de dépendance arrêtée, définissez `cfil` comme dans le PDF, puis arrêtez uniquement `db` :
+
+```bash
+cfil stop db
+R_FIL_ENV=sit R_FIL_MODE=nominal node --test --test-concurrency=1 tests/r-fil.test.js
+R_FIL_ENV=sit R_FIL_MODE=db-down node --test --test-concurrency=1 tests/r-fil.test.js
+cfil start db
+./scripts/deploy.sh sit
+R_FIL_ENV=sit R_FIL_MODE=nominal node --test --test-concurrency=1 tests/r-fil.test.js
+```
+
+Le nominal doit être rouge puis redevenir vert ; `db-down` est vert seulement s'il reçoit deux réponses HTTP 503 contrôlées. Ce vert ne valide pas le fonctionnement nominal.
+
+Pour la panne de schéma, exportez d'abord la base avec `./scripts/migrate.sh backup sit`. Vérifiez que `contacts_lot9_secours` et `contacts_lot9_incomplete` sont absentes, copiez la table entière avec `CREATE TABLE ... LIKE` puis `INSERT ... SELECT`, et comparez effectifs et valeurs avec `<=>`. N'exécutez pas le DDL destructif si l'export, les effectifs ou la comparaison échouent :
+
+```sql
+ALTER TABLE contacts DROP COLUMN ville;
+```
+
+La page doit répondre 503 et le nominal échouer ; `/sante.php` peut néanmoins rester à 200 car son `COUNT(*)` ne lit pas `ville`. Après observation, vérifiez que `contacts_lot9_incomplete` est libre, renommez-la selon le bloc du support en conservant la copie complète comme `contacts`, puis relancez le nominal. Conservez la table incomplète comme trace de l'expérience ; ne supprimez ni le volume, ni `telephone`, ni le suivi de migration.
+
+Enfin, `check.sh` exige Node et le fichier de test, vérifie d'abord les services et HTTP, puis exécute le mode nominal en imposant `R_FIL_MODE=nominal`. Un échec des tests rend le contrôle non nul ; le message de succès n'est imprimé qu'après leur réussite. Il reste non destructif. Arrêtez uniquement SIT avec `cfil down`, sans `-v`, après rétablissement complet de la table.

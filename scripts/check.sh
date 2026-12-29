@@ -43,12 +43,17 @@ if [[ ! -r "$env_file" ]]; then
     exit 3
 fi
 
-for tool in docker curl grep; do
+for tool in docker curl grep node; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         printf 'Required command is unavailable: %s\n' "$tool" >&2
         exit 4
     fi
 done
+
+if [[ ! -r tests/r-fil.test.js ]]; then
+    printf 'Test suite is missing or unreadable: tests/r-fil.test.js\n' >&2
+    exit 4
+fi
 
 if ! docker info >/dev/null 2>&1; then
     printf 'Docker daemon is unavailable or inaccessible.\n' >&2
@@ -91,4 +96,9 @@ for path in / /sante.php; do
     fi
 done
 
-printf 'Check passed for %s: web and db running; / and /sante.php returned HTTP 200.\n' "$environment"
+if ! R_FIL_ENV="$environment" R_FIL_MODE=nominal node --test --test-concurrency=1 tests/r-fil.test.js; then
+    printf 'Nominal HTTP tests failed for %s.\n' "$environment" >&2
+    exit 5
+fi
+
+printf 'Check passed for %s: web and db running; HTTP and nominal Node tests passed.\n' "$environment"

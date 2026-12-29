@@ -24,7 +24,7 @@ Les modèles publics laissent les mots de passe vides volontairement. Le script 
 | UAT | `r-fil-uat` | `r-fil/.env.uat` | 8085 |
 | Production simulée | `r-fil-prod` | `r-fil/.env.prod` | 8086 |
 
-`deploy.sh` valide l'argument, les outils, l'accès au daemon, le répertoire, le fichier et la configuration avec `docker compose config --quiet` avant `up -d --build`. Après le démarrage, il appelle `check.sh` jusqu'à 20 fois au maximum, avec 3 secondes entre les tentatives infructueuses. `check.sh` ne démarre ni n'arrête aucun service : il vérifie les services Compose `web` et `db`, puis exige HTTP 200 pour `/` et `/sante.php`. Le contrôle ne vérifie pas le contenu métier ; valider manuellement le contact Martin Claire sur SIT.
+`deploy.sh` valide l'argument, les outils, l'accès au daemon, le répertoire, le fichier et la configuration avec `docker compose config --quiet` avant `up -d --build`. Après le démarrage, il appelle `check.sh` jusqu'à 20 fois au maximum, avec 3 secondes entre les tentatives infructueuses. `check.sh` ne démarre ni n'arrête aucun service : il vérifie les services Compose `web` et `db`, puis exige HTTP 200 pour `/` et `/sante.php` et lance les tests nominaux du support 09. Ceux-ci vérifient aussi le contact Martin Claire et le corps de santé attendu ; cela ne constitue pas une couverture exhaustive.
 
 ## Codes de sortie
 
@@ -33,8 +33,8 @@ Les modèles publics laissent les mots de passe vides volontairement. Le script 
 | 0 | Déploiement et contrôles confirmés (`deploy.sh`) ou contrôles réussis (`check.sh`) |
 | 2 | Nombre d'arguments incorrect ou cible inconnue |
 | 3 | Fichier de configuration absent/illisible ou configuration Compose refusée |
-| 4 | Outil ou daemon Docker indisponible, checker absent, ou construction/démarrage en échec |
-| 5 | Service absent, requête impossible, HTTP différent de 200 ou contrôles épuisés |
+| 4 | Outil requis (`node` inclus), daemon Docker, suite de tests ou checker indisponible ; construction/démarrage en échec |
+| 5 | Service absent, requête/HTTP en échec, test nominal rouge ou contrôles épuisés |
 | 6 | Script lancé depuis un répertoire autre que la racine R-DEP |
 
 ## Limites et diagnostic
@@ -79,3 +79,15 @@ Depuis la racine de R-DEP, `migrate.sh` accepte `apply|backup` et `sit|uat|prod`
 `backup` n'effectue aucun changement SQL. Les deux modes utilisent la configuration privée du projet Compose ciblé ; les mots de passe proviennent du conteneur et ne figurent ni dans les arguments ni dans la crontab. Les archives sont créées sous `~/cp8/sauvegardes-r-fil/{sit|uat|prod}/YYYY-MM-DD_HH-MM-SS/`, hors dépôt, avec le dump `r-fil-<cible>.sql.gz`. Le script impose `umask 077`, des dossiers privés en mode 700, refuse les collisions, vérifie `gzip -t` et conserve tout fichier partiel pour diagnostic.
 
 Ne lancez aucun job de sauvegarde pendant `apply`. La sonde cron temporaire et sa preuve sont décrites dans [crontab.md](../crontab.md) ; elle a été retirée après une vraie échéance. Code 2 : usage/cible invalide ; 3 : configuration ou migration absente ; 4 : état de schéma, destination ou permission refusé ; 5 : Docker, service ou inspection SQL indisponible ; 6 : mauvais répertoire ; 7 : export, migration ou vérification échouée. Une migration partielle n'est pas réparée automatiquement : conservez le dump et diagnostiquez le schéma réel.
+
+## Tests d'intégration HTTP (support 09)
+
+`tests/r-fil.test.js` utilise le lanceur `node --test` sans dépendance npm. Choisissez une cible avec `R_FIL_ENV=sit|uat|prod`; `check.sh` impose `R_FIL_MODE=nominal`, même si le terminal contient un mode dégradé. Le contrôle exige `node`, le fichier de test lisible, les deux services actifs et les deux points HTTP à 200 avant de lancer les assertions métier. Il n'arrête pas les services et ne modifie pas la base.
+
+```bash
+R_FIL_ENV=sit R_FIL_MODE=nominal node --test --test-concurrency=1 tests/r-fil.test.js
+R_FIL_ENV=sit R_FIL_MODE=db-down node --test --test-concurrency=1 tests/r-fil.test.js
+R_FIL_MODE=db-down ./scripts/check.sh sit
+```
+
+Le mode dégradé est un scénario manuel, à exécuter seulement après arrêt de `db` en laissant `web` actif. Un résultat vert dans ce mode décrit le contrat HTTP 503 pendant cette panne ; il ne valide jamais une livraison. Les pannes de base ou de schéma ne sont jamais lancées depuis la suite ou depuis `check.sh`.

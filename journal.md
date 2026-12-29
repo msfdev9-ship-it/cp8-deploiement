@@ -451,3 +451,34 @@ Date : 28/12/2026
 - Création de `crontab.md` et `faisabilite-08.md`, mise à jour de la procédure, du manifeste, du README, de la documentation des scripts et de la suite pédagogique 07→08.
 - Le cron du poste fonctionne uniquement si le moteur Docker est disponible et si le compte a ses droits ; cette machine nécessitait `sg docker`. Une tâche cron ne tourne pas quand l'hôte est arrêté. Les données SQL et le code applicatif sont versionnés séparément ; seuls les schémas SIT ont été migrés.
 - ShellCheck n'est pas installé. Les dumps ne sont ni chiffrés ni versionnés ; ils sont réservés à ce laboratoire et ne sont pas des sauvegardes de production.
+
+## Lot 9 — tests logiques et premiers tests d'intégration
+
+Date : 29/12/2026
+
+### Départ et runtime
+
+- Le dépôt était propre au commit `7044835`. SIT était migré avec dix contacts, `ville`, `telephone` et le suivi 001 ; les deux tables `contacts_lot9_secours` et `contacts_lot9_incomplete` étaient absentes. Les conteneurs étaient arrêtés, le cron actif et la crontab utilisateur absente.
+- `tests/` et les trois destinations de sauvegarde documentaire hors dépôt n'existaient pas. Les copies préalables de `scripts/check.sh`, `scripts/README.md` et `procedure-deploiement.md` ont été créées et comparées octet par octet avant édition.
+- Node était absent de l'hôte malgré le prérequis indiqué dans le support. Après accord de l'utilisateur, installation du paquet Ubuntu `nodejs` 24.19.0 et de ses dépendances ; aucune installation npm n'a été faite. `node:test`, `node:assert/strict`, `fetch` et `AbortSignal.timeout` ont été vérifiés. La branche Node 24 est LTS selon la page officielle consultée.
+- `deploy.sh sit` a lancé uniquement `r-fil-sit`. Un HTTP 503 transitoire a précédé la disponibilité de MariaDB ; la boucle bornée a ensuite rendu le code 0.
+
+### Suite HTTP et panne de base
+
+- Création de `tests/r-fil.test.js` en CommonJS, sans `package.json`, dépendance npm ni navigateur. La cible et les modes sont validés ; les requêtes locales suivent des redirections manuellement et ont chacune un signal de 5 secondes.
+- Le premier nominal a réussi : trois résultats Node rapportés, trois réussis. Il vérifie HTTP 200, le contact `claire.martin@example.com` et le texte `OK contacts=10`.
+- Après `cfil stop db`, `web` est resté actif. Le nominal est devenu rouge (code 1), car `/` et `/sante.php` ont réellement renvoyé 503 au lieu de 200. Le mode `db-down` a reçu les deux 503 et rendu le code 0 (trois résultats rapportés, trois réussis). Aucun refus de connexion n'a été assimilé à une réponse 503.
+- Après `cfil start db`, `deploy.sh sit` a attendu la disponibilité ; le même nominal a retrouvé trois réussites sans modification des assertions.
+
+### Panne de schéma et restauration
+
+- Avant le DDL, `migrate.sh backup sit` a créé et vérifié `~/cp8/sauvegardes-r-fil/sit/2026-12-29_09-14-22/r-fil-sit.sql.gz` (1 403 octets, mode 600). Les noms de secours étaient absents.
+- `contacts_lot9_secours LIKE contacts` puis `INSERT ... SELECT` ont produit 10 lignes contre 10 ; les 10 lignes jointes par ID correspondaient sur toutes les colonnes avec `<=>`. Seulement après ces contrôles, `ville` a été supprimée de la table active SIT.
+- Sous cette panne, `/` a rendu 503 tandis que `/sante.php` a rendu 200 avec `OK contacts=10`. Le nominal a échoué sur la page et a réussi son assertion santé : le point de santé ne lit que le compte, et ne détecte donc pas l'absence de `ville`.
+- Le renommage contrôlé a remplacé la table active incomplète par la copie complète. `contacts` compte toujours 10 lignes, `ville` et `telephone` sont présentes et `001_ajout_telephone` est toujours suivi. `contacts_lot9_incomplete` contient les dix lignes incomplètes comme trace ; elle n'a pas été supprimée. Le nominal est revenu à trois réussites.
+
+### Intégration du contrôle et fermeture
+
+- `scripts/check.sh` exige maintenant Node et le fichier de tests lisible ; après les précontrôles HTTP, il impose `R_FIL_MODE=nominal` et n'affiche le succès qu'après le test. `bash -n` et `./scripts/check.sh sit` ont réussi. Avec `R_FIL_MODE=db-down` hérité alors que SIT était sain, le contrôle a tout de même exécuté et réussi le nominal.
+- Les valeurs non valides de `R_FIL_ENV` et `R_FIL_MODE` ont chacune rendu un code non nul et un message explicite. Les deux scénarios et la classification des contrôles sont documentés ; le statut de santé n'est pas présenté comme une preuve suffisante.
+- Les fichiers de sauvegarde et le dump SQL restent hors dépôt ; aucun secret, sortie brute ou fichier `.env` n'a été publié. Les sauvegardes, le volume SIT et la table d'expérience incomplète sont conservés. Les tâches cron restent retirées.
