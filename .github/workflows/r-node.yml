@@ -1,0 +1,64 @@
+name: CI R-NODE
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: cp8-rnode-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify tools
+        run: |
+          node --version
+          docker --version
+          docker compose version
+      - name: Deploy R-NODE SIT
+        run: ./r-node/scripts/deploy.sh sit
+      - name: Run R-NODE tests
+        env:
+          BASE_URL: http://127.0.0.1:8281
+        run: node --test r-node/tests/r-node.test.js
+      - name: Stop Redis and verify expected failure
+        env:
+          BASE_URL: http://127.0.0.1:8281
+        run: |
+          set -e
+          docker compose -p r-node-sit stop redis
+          if node --test r-node/tests/r-node.test.js; then
+            echo "Redis failure unexpectedly remained green." >&2
+            exit 1
+          fi
+      - name: Restart Redis and rerun tests
+        env:
+          BASE_URL: http://127.0.0.1:8281
+        run: |
+          docker compose -p r-node-sit start redis
+          docker compose -p r-node-sit restart nginx
+          ./r-node/scripts/check.sh http://127.0.0.1:8281
+          node --test r-node/tests/r-node.test.js
+      - name: Show logs on failure
+        if: ${{ failure() }}
+        run: docker compose -p r-node-sit logs --tail 30
+      - name: Cleanup
+        if: ${{ always() }}
+        run: docker compose -p r-node-sit down

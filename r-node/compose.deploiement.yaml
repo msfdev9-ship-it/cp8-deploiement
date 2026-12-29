@@ -1,0 +1,28 @@
+# R-NODE deployment overlay.
+services:
+  redis:
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  web1:
+    image: r-node-web1:${APP_VERSION:?APP_VERSION absent du fichier de cible}
+    ports: !reset []
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web2:
+    image: r-node-web2:${APP_VERSION:?APP_VERSION absent du fichier de cible}
+    ports: !reset []
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: r-node-nginx:${APP_VERSION:?APP_VERSION absent du fichier de cible}
+    ports: !override
+      - "127.0.0.1:${HTTP_PORT:?HTTP_PORT absent du fichier de cible}:80"
