@@ -81,3 +81,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 11 n'est pas acquis :** ne poser aucun tag de livraison ni aucune image comme preuve. Reprendre d'abord les branches, la pull request et le workflow; une image construite ne remplace pas une révision validée.
 
 **Passage au support 13 :** poursuivre lorsque 1.0.0 désigne une révision validée, que l'image de recette est identifiée et que la production peut être lancée sans reconstruction. Toute publication de tag ou de release reste en attente du push final.
+
+## Support 12 → support 13 — livraison vers veille opérationnelle
+
+**Si le support 12 est acquis :** l'apprenant distingue une version, un tag, une release et une image, puis refuse une promotion sans preuve CI ou artefact. Il peut maintenant transformer les composants suivis en sources de veille et décisions datées.
+
+**Si le support 12 n'est pas acquis :** ne pas configurer Dependabot comme preuve de mise à jour. Reprendre d'abord la révision du tag, l'identifiant d'image et le résultat CI exact.
+
+**Passage au support 14 :** poursuivre lorsque Dependabot vise les répertoires réels, chaque ligne de veille renvoie au manifeste et une fiche unique explique une décision de report. Les notifications restent limitées aux publications utiles.
