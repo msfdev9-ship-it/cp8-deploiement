@@ -20,7 +20,7 @@ services:
       - db
 
   db:
-    image: mariadb:11.8
+    image: mariadb:13.1
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD absent du fichier .env}
       MARIADB_DATABASE: ${DB_NAME:?DB_NAME absent du fichier .env}
