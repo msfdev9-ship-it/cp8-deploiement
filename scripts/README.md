@@ -49,15 +49,11 @@ Les modèles publics laissent les mots de passe vides volontairement. Le script 
 
 `backup-wp.sh` accepte uniquement `uat` ou `prod`. Avant de l'appeler, démarrez le service `db`, arrêtez le service `wordpress` avec `stop` (ne faites pas `down`) et vérifiez qu'aucun autre écrivain n'agit sur la cible. Le script refuse si WordPress tourne ou si la base ne tourne pas ; il ne change pas l'état des services.
 
-Le mot de passe DB doit être fourni dans la session sans valeur littérale dans l'historique :
+Le mot de passe DB est fourni par `r-wp/.env.secrets`, mode 600 et ignoré par Git. Aucune saisie interactive ni export de variable n'est nécessaire pour les scripts après cette configuration :
 
 ```bash
-read -r -s -p 'Mot de passe DB local : ' WORDPRESS_DB_PASSWORD
-printf '\n'
-export WORDPRESS_DB_PASSWORD
 ./scripts/backup-wp.sh uat
 ./scripts/backup-wp.sh prod
-unset WORDPRESS_DB_PASSWORD
 ```
 
 Chaque sauvegarde est créée sous `~/cp8/sauvegardes-wp/{uat|prod}/YYYY-MM-DD/` avec `database.sql.gz`, `wordpress.tar.gz` et `TERMINE`. Le script impose `umask 077`, refuse une destination déjà présente, vérifie les archives gzip, la structure tar et la non-vacuité du SQL, puis seulement écrit le marqueur. Une panne peut laisser un dossier partiel sans marqueur ; ne le supprimez pas automatiquement et ne relancez pas sur la même destination.

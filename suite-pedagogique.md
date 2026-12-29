@@ -57,3 +57,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 08 n'est pas acquis :** vérifier d'abord que SIT est bien la seule cible, que `telephone` et son suivi existent, que les dix lignes sont intactes et que la sonde cron est retirée. Ne lancez pas de panne tant qu'une sauvegarde vérifiée n'est pas disponible ou qu'un état de schéma reste ambigu. Ne réinitialisez ni le volume ni les données pour faire passer les tests.
 
 **Passage au support 10 :** poursuivre lorsque le nominal a été vert, rouge puis vert après arrêt/rétablissement de la base, puis rouge et vert après la panne/réparation de schéma ; `check.sh` impose le nominal et ne valide pas la santé seule. Si la santé reste verte pendant que la page échoue, expliquer précisément cette limite avant d'aborder la recherche et la correction de vulnérabilités.
+
+## Support 09 → support 10 — tests fonctionnels vers sécurité d'exploitation
+
+**Si le support 09 est acquis :** l'apprenant sait rendre un contrat HTTP observable, obtenir un résultat rouge pour une panne réelle, puis revenir au vert après réparation. Il peut maintenant distinguer une injection démontrée localement d'une vulnérabilité supposée, externaliser une configuration confidentielle et préserver les volumes pendant une correction.
+
+**Si le support 09 n'est pas acquis :** reprendre le nominal, le scénario `db-down` et la panne de schéma avant toute modification de recherche. Ne pas classer une simple absence de réponse comme une preuve d'injection ; le test doit démontrer que la valeur est devenue SQL puis vérifier qu'elle reste du texte après correction.
+
+**Passage au support 11 :** poursuivre lorsque la recherche vulnérable a été démontrée en local, la requête PDO est verte, R-WP utilise un fichier privé ignoré et aucune valeur confidentielle n'a été ajoutée au suivi. Si npm échoue ou si les archives WordPress ne sont pas vérifiées, conserver les limites dans la fiche au lieu de présenter un contrôle comme réussi. Les prochains supports ajoutent la CI et ne remplacent pas cette base.

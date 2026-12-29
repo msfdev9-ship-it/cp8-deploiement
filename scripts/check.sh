@@ -55,6 +55,11 @@ if [[ ! -r tests/r-fil.test.js ]]; then
     exit 4
 fi
 
+if [[ ! -r tests/injection.test.js ]]; then
+    printf 'Injection test suite is missing or unreadable: tests/injection.test.js\n' >&2
+    exit 4
+fi
+
 if ! docker info >/dev/null 2>&1; then
     printf 'Docker daemon is unavailable or inaccessible.\n' >&2
     exit 4
@@ -101,4 +106,9 @@ if ! R_FIL_ENV="$environment" R_FIL_MODE=nominal node --test --test-concurrency=
     exit 5
 fi
 
-printf 'Check passed for %s: web and db running; HTTP and nominal Node tests passed.\n' "$environment"
+if ! R_FIL_ENV="$environment" node --test --test-concurrency=1 tests/injection.test.js; then
+    printf 'Injection security tests failed for %s.\n' "$environment" >&2
+    exit 5
+fi
+
+printf 'Check passed for %s: web and db running; HTTP, nominal and injection Node tests passed.\n' "$environment"

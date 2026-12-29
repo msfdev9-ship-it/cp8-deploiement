@@ -2,7 +2,7 @@
 
 ## Périmètre et cibles
 
-Cette procédure concerne uniquement les sites locaux de R-WP, sur le Compose d'exemple `~/cp8/awesome-compose/wordpress-mysql/compose.yaml` et sa surcharge dans `~/cp8/cp8-deploiement/r-wp/compose.override.yaml`.
+Cette procédure concerne uniquement les sites locaux de R-WP, sur la copie assainie `~/cp8/cp8-deploiement/r-wp/compose.yaml` et sa surcharge `~/cp8/cp8-deploiement/r-wp/compose.override.yaml`. Les mots de passe proviennent exclusivement de `r-wp/.env.secrets`, interdit au suivi Git.
 
 | Cible | Projet | Base | Fichiers | URL |
 |---|---|---|---|---|
@@ -34,9 +34,11 @@ cwp() {
         uat|prod) ;;
         *) printf '%s\n' 'Cible refusee.' >&2; return 2 ;;
     esac
+    unset HTTP_PORT APP_ENV WP_DEBUG WP_DB_PASSWORD WP_DB_ROOT_PASSWORD
     docker compose -p "wp-$TARGET" \
         --env-file "$HOME/cp8/cp8-deploiement/r-wp/.env.$TARGET" \
-        -f "$HOME/cp8/awesome-compose/wordpress-mysql/compose.yaml" \
+        --env-file "$HOME/cp8/cp8-deploiement/r-wp/.env.secrets" \
+        -f "$HOME/cp8/cp8-deploiement/r-wp/compose.yaml" \
         -f "$HOME/cp8/cp8-deploiement/r-wp/compose.override.yaml" "$@"
 }
 wpcli() {
@@ -46,11 +48,8 @@ wpcli() {
     fi
     local TARGET="$1"
     shift
-    cwp "$TARGET" run --rm -T --no-deps -e WORDPRESS_DB_PASSWORD cli "$@"
+    cwp "$TARGET" run --rm -T --no-deps cli "$@"
 }
-read -r -s -p 'Mot de passe DB local commun aux exemples R-WP : ' WORDPRESS_DB_PASSWORD
-printf '\n'
-export WORDPRESS_DB_PASSWORD
 ```
 
 L'image `wordpress:cli` contient WP-CLI mais pas le site. Le profil `outils`, `volumes_from: wordpress`, `user: "33:33"` et `HOME=/tmp` lui donnent accès au site arrêté sans démarrer de dépendance. Le Compose d'exemple utilise MariaDB `11.8` avec une option héritée ; ne la modifiez pas pour forcer le démarrage. Si elle bloque, consignez le blocage et demandez une décision au formateur.
@@ -173,7 +172,6 @@ Quand toutes les vérifications sont terminées :
 ```bash
 cwp uat down
 cwp prod down
-unset WORDPRESS_DB_PASSWORD
 docker ps -a
 docker volume ls
 ```

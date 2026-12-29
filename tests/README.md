@@ -56,3 +56,11 @@ Les commandes SQL doivent utiliser la fonction `sqlsit` fournie dans le PDF, qui
 - Après suppression de `ville`, `/` a répondu 503 tandis que `/sante.php` répondait 200 avec `OK contacts=10`. Le nominal a échoué sur la page, mais son contrôle de santé est resté vert : le `COUNT(*)` ne lit pas la colonne requise par l'annuaire.
 - Le renommage contrôlé a rétabli `contacts` avec dix lignes, `ville`, `telephone` et le suivi 001. Le nominal est repassé à 3 réussites ; `check.sh sit` a réussi. La table incomplète `contacts_lot9_incomplete` (10 lignes) est conservée comme trace.
 - `check.sh` a aussi réussi avec `R_FIL_MODE=db-down` hérité du terminal : il a bien imposé le mode nominal. Les valeurs inconnues de `R_FIL_ENV` et `R_FIL_MODE` échouent explicitement. La sonde cron reste retirée.
+
+## Test d'injection — support 10
+
+`tests/injection.test.js` est un test CommonJS sans paquet npm. Il vérifie `Mar` sur la recherche normale et exige qu'une chaîne contenant `%` ou une syntaxe SQL reste une donnée sans élargir les résultats. Sur la version vulnérable, la seconde assertion échoue avec un élargissement à dix contacts. Après correction PDO, les deux sous-tests passent.
+
+```bash
+R_FIL_ENV=sit node --test --test-concurrency=1 tests/injection.test.js
+```

@@ -8,7 +8,7 @@ services:
       context: ./app
     image: r-fil-web:${APP_VERSION:-dev}
     ports:
-      - "${HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
     environment:
       APP_ENV: ${APP_ENV:-dev}
       APP_VERSION: ${APP_VERSION:-dev}

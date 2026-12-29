@@ -482,3 +482,32 @@ Date : 29/12/2026
 - `scripts/check.sh` exige maintenant Node et le fichier de tests lisible ; après les précontrôles HTTP, il impose `R_FIL_MODE=nominal` et n'affiche le succès qu'après le test. `bash -n` et `./scripts/check.sh sit` ont réussi. Avec `R_FIL_MODE=db-down` hérité alors que SIT était sain, le contrôle a tout de même exécuté et réussi le nominal.
 - Les valeurs non valides de `R_FIL_ENV` et `R_FIL_MODE` ont chacune rendu un code non nul et un message explicite. Les deux scénarios et la classification des contrôles sont documentés ; le statut de santé n'est pas présenté comme une preuve suffisante.
 - Les fichiers de sauvegarde et le dump SQL restent hors dépôt ; aucun secret, sortie brute ou fichier `.env` n'a été publié. Les sauvegardes, le volume SIT et la table d'expérience incomplète sont conservés. Les tâches cron restent retirées.
+
+## Lot 10 — repérer et corriger des vulnérabilités de déploiement
+
+Date : 29/12/2026
+
+### Démonstration R-FIL
+
+- SIT a été redémarré depuis son volume sans `-v`. La recherche normale de `Mar` retournait Claire Martin. Avec une valeur contenant `%` et une syntaxe SQL locale, la requête vulnérable a retourné dix contacts; le test d'injection a échoué sur l'élargissement, avec code 1.
+- `r-fil/app/src/recherche.php` utilise maintenant une requête PDO préparée avec un paramètre lié. Le joker LIKE est inclus dans la valeur liée. Après reconstruction et redémarrage, les tests d'injection sont verts et les tests nominaux restent verts.
+- Le port R-FIL est limité à `127.0.0.1` dans Compose. `r-fil/.env` est en mode 600. `scripts/migrate.sh` et `scripts/` sont en mode 750 pour retirer l'écriture groupée constatée.
+
+### Externalisation R-WP
+
+- Une copie locale de `r-wp/compose.yaml` a été créée depuis la ressource Compose amont. Le modèle MariaDB local retire l'option `default-authentication-plugin` héritée et conserve `db_data`; les volumes nommés WordPress existants n'ont pas été supprimés.
+- `r-wp/.env.secrets` contient les variables obligatoires dans un fichier mode 600, ignoré par Git. Le fichier secret n'est pas reproduit dans la fiche ou le journal.
+- UAT et PROD peuvent être configurés avec les deux fichiers env locaux et le fichier privé. UAT a démarré avec les volumes existants, a été arrêté pour sauvegarde, puis redémarré; HTTP 200 a été vérifié sur le port 8082.
+- `backup-wp.sh` utilise maintenant `r-wp/compose.yaml`, lit le fichier secret avec Compose et écrit uniquement le chemin de sauvegarde sur sa sortie standard. Une sauvegarde UAT du 29/12/2026 a produit des archives mode 600 sous `~/cp8/sauvegardes-wp/uat/2026-12-29/`; `gzip -t` et `tar -tzf` ont réussi.
+
+### R-NODE et historique
+
+- R-NODE n'a pas été modifié. Redis reste publié sur 6379 dans le Compose amont et `redis` reste fixé à 3.1.2. Cette constatation n'est pas présentée comme une vulnérabilité exploitée.
+- npm était absent et a été installé avec l'autorisation de l'utilisateur. `npm audit --package-lock-only` a trouvé zéro vulnérabilité signalée. `npm outdated redis` a réussi. Aucun `npm install` ni `npm audit fix` n'a été exécuté.
+- Les recherches Git sur les historiques R-WP ont confirmé l'intérêt d'une révision d'historique coordonnée pour tout secret réel déjà suivi. Aucun secret n'a été affiché ni reproduit.
+
+### Bilan
+
+- R-FIL est corrigé sur l'injection démontrée et son contrôle est intégré à `check.sh`.
+- R-WP utilise une configuration privée, mais une vraie valeur déjà publiée reste à révoquer ou renouveler selon la politique du laboratoire.
+- Aucun volume, archive ou conteneur de service n'a été supprimé.

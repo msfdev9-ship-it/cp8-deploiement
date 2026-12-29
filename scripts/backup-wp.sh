@@ -24,8 +24,8 @@ if [[ ! -f r-wp/compose.override.yaml || ! -d scripts ]]; then
     exit 6
 fi
 
-if [[ -z "${WORDPRESS_DB_PASSWORD:-}" ]]; then
-    printf 'WORDPRESS_DB_PASSWORD must be provided privately in the environment.\n' >&2
+if [[ ! -r r-wp/.env.secrets ]]; then
+    printf 'Private WordPress database configuration is missing or unreadable.\n' >&2
     exit 3
 fi
 
@@ -48,10 +48,12 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 rdep_root="$HOME/cp8/cp8-deploiement"
-compose_file="$HOME/cp8/awesome-compose/wordpress-mysql/compose.yaml"
+compose_file="$rdep_root/r-wp/compose.yaml"
 compose() {
+    unset HTTP_PORT APP_ENV WP_DEBUG WP_DB_PASSWORD WP_DB_ROOT_PASSWORD
     docker compose -p "wp-$target" \
         --env-file "$rdep_root/$env_file" \
+        --env-file "$rdep_root/r-wp/.env.secrets" \
         -f "$compose_file" \
         -f "$rdep_root/r-wp/compose.override.yaml" "$@"
 }
@@ -86,13 +88,13 @@ fi
 umask 077
 mkdir -p -- "$backup_dir"
 
-if ! compose run --rm -T --no-deps -e WORDPRESS_DB_PASSWORD cli \
+if ! compose run --rm -T --no-deps cli \
     db export - --add-drop-table --quiet </dev/null | gzip -c > "$backup_dir/database.sql.gz"; then
     printf 'Database export failed for %s; no completion marker was written.\n' "$target" >&2
     exit 4
 fi
 
-if ! compose run --rm -T --no-deps -e WORDPRESS_DB_PASSWORD \
+if ! compose run --rm -T --no-deps \
     --entrypoint tar cli -czf - -C /var/www/html . </dev/null > "$backup_dir/wordpress.tar.gz"; then
     printf 'File archive failed for %s; no completion marker was written.\n' "$target" >&2
     exit 4
@@ -114,4 +116,4 @@ if ! tar -tzf "$backup_dir/wordpress.tar.gz" >/dev/null 2>&1; then
 fi
 
 printf 'target=%s\ndate=%s\n' "$target" "$snapshot" > "$backup_dir/TERMINE"
-printf 'Backup completed: %s\n' "$backup_dir"
+printf '%s\n' "$backup_dir"

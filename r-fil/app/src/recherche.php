@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 /*
  * Recherche de contacts par nom.
- * ATTENTION : cette page contient volontairement une injection SQL.
- * Elle sert de support au fichier 18 du parcours CP8. Ne pas réutiliser ce code.
  */
 
 require __DIR__ . '/inc/connexion.php';
@@ -15,9 +13,10 @@ $erreur = false;
 
 try {
     $pdo = connexion();
-    // Faille : la saisie est concaténée directement dans la requête SQL
-    $sql = "SELECT id, nom, prenom, email, ville FROM contacts WHERE nom LIKE '%" . $q . "%' ORDER BY nom, prenom";
-    $resultats = $pdo->query($sql)->fetchAll();
+    $sql = "SELECT id, nom, prenom, email, ville FROM contacts WHERE nom LIKE ? ORDER BY nom, prenom";
+    $requete = $pdo->prepare($sql);
+    $requete->execute(['%' . $q . '%']);
+    $resultats = $requete->fetchAll();
 } catch (Throwable $exception) {
     error_log('[r-fil] recherche.php : ' . $exception->getMessage());
     http_response_code(503);

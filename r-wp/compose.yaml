@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mariadb:11.8
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: always
+    environment:
+      MARIADB_AUTO_UPGRADE: "1"
+      MYSQL_ROOT_PASSWORD: "${WP_DB_ROOT_PASSWORD:?WP_DB_ROOT_PASSWORD absent}"
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: "${WP_DB_PASSWORD:?WP_DB_PASSWORD absent}"
+    expose:
+      - 3306
+      - 33060
+  wordpress:
+    image: wordpress:latest
+    ports:
+      - 80:80
+    restart: always
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: "${WP_DB_PASSWORD:?WP_DB_PASSWORD absent}"
+      WORDPRESS_DB_NAME: wordpress
+  cli:
+    image: wordpress:cli
+    profiles: [outils]
+    user: "33:33"
+    working_dir: /var/www/html
+    environment:
+      HOME: /tmp
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: "${WP_DB_PASSWORD:?WP_DB_PASSWORD absent}"
+      WORDPRESS_DB_NAME: wordpress
+    volumes_from:
+      - wordpress
+volumes:
+  db_data:

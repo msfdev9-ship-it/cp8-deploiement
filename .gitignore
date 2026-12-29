@@ -2,3 +2,4 @@ sauvegardes/
 sauvegardes-wp/
 *.sql.gz
 *.tar.gz
+/r-wp/.env.secrets
