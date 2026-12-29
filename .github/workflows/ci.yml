@@ -1,0 +1,95 @@
+name: CI R-FIL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: cp8-rfil-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparer Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verifier les outils
+        run: |
+          node --version
+          docker --version
+          docker compose version
+
+      - name: Creer la configuration ephemere sans afficher les valeurs
+        env:
+          CI_DB_PASSWORD: ${{ secrets.CP8_CI_DB_PASSWORD }}
+          CI_DB_ROOT_PASSWORD: ${{ secrets.CP8_CI_DB_ROOT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CI_DB_PASSWORD" =~ ^[A-Za-z0-9]{24,}$ ]] || \
+             [[ ! "$CI_DB_ROOT_PASSWORD" =~ ^[A-Za-z0-9]{24,}$ ]] || \
+             [[ "$CI_DB_PASSWORD" == "$CI_DB_ROOT_PASSWORD" ]]; then
+            printf '%s\n' 'Secrets CI absents ou non conformes au format de laboratoire.' >&2
+            exit 1
+          fi
+          umask 077
+          {
+            printf '%s\n' 'HTTP_PORT=8084' 'APP_ENV=sit' 'APP_VERSION=dev'
+            printf '%s\n' 'DB_NAME=annuaire' 'DB_USER=annuaire_app'
+            printf 'DB_PASSWORD=%s\n' "$CI_DB_PASSWORD"
+            printf 'DB_ROOT_PASSWORD=%s\n' "$CI_DB_ROOT_PASSWORD"
+          } > r-fil/.env.sit
+          docker compose -p r-fil-sit --env-file r-fil/.env.sit -f r-fil/compose.yaml config --quiet
+
+      - name: Construire et demarrer R-FIL sur le runner
+        run: docker compose -p r-fil-sit --env-file r-fil/.env.sit -f r-fil/compose.yaml up -d --build
+
+      - name: Attendre la disponibilite de la base par le point de sante
+        run: |
+          set -euo pipefail
+          for ATTEMPT in $(seq 1 20); do
+            if STATUS="$(curl --disable --noproxy '*' -sS -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 5 http://127.0.0.1:8084/sante.php)"; then
+              if [[ "$STATUS" == 200 ]]; then
+                printf '%s\n' 'Sante disponible ; les tests doivent encore verifier la page et la recherche.'
+                exit 0
+              fi
+            fi
+            if [[ "$ATTEMPT" -lt 20 ]]; then sleep 3; fi
+          done
+          printf '%s\n' 'Sante non disponible apres les tentatives prevues.' >&2
+          exit 1
+
+      - name: Appliquer la migration sur la base de test neuve
+        run: bash scripts/migrate.sh apply sit
+
+      - name: Executer les tests nominaux et de securite
+        env:
+          R_FIL_ENV: sit
+          R_FIL_MODE: nominal
+        run: node --test tests/r-fil.test.js tests/injection.test.js
+
+      - name: Arreter uniquement le projet ephemere du runner
+        timeout-minutes: 2
+        if: ${{ always() }}
+        run: |
+          if [[ -f r-fil/.env.sit ]]; then
+            docker compose -p r-fil-sit --env-file r-fil/.env.sit -f r-fil/compose.yaml ps -a
+            docker compose -p r-fil-sit --env-file r-fil/.env.sit -f r-fil/compose.yaml down
+          fi
