@@ -2,12 +2,21 @@
 set -euo pipefail
 
 usage() {
-    printf 'Usage: %s {sit|uat|prod}\n' "${0##*/}" >&2
+    printf 'Usage: %s {sit|uat|prod} [--no-build]\n' "${0##*/}" >&2
 }
 
-if [[ $# -ne 1 ]]; then
+if [[ $# -lt 1 || $# -gt 2 ]]; then
     usage
     exit 2
+fi
+
+promotion=false
+if [[ $# -eq 2 ]]; then
+    if [[ $2 != "--no-build" || $1 != "prod" ]]; then
+        usage
+        exit 2
+    fi
+    promotion=true
 fi
 
 if [[ ! -f r-fil/compose.yaml || ! -d scripts ]]; then
@@ -60,6 +69,22 @@ if [[ ! -x scripts/check.sh ]]; then
     exit 4
 fi
 
+if [[ "$promotion" == true ]]; then
+    app_version=$(grep '^APP_VERSION=' "$env_file" | cut -d= -f2- | tr -d '\r')
+    if [[ ! "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+        printf 'Promotion refused: APP_VERSION is missing or not a stable version.\n' >&2
+        exit 3
+    fi
+    if [[ "$app_version" == *-* || "$app_version" == *"+"* ]]; then
+        printf 'Promotion refused: prerelease or build metadata is not allowed.\n' >&2
+        exit 3
+    fi
+    if ! docker image inspect "r-fil-web:${app_version}" >/dev/null 2>&1; then
+        printf 'Promotion refused: image r-fil-web:%s is not present locally.\n' "$app_version" >&2
+        exit 3
+    fi
+fi
+
 unset DB_NAME DB_USER DB_PASSWORD DB_ROOT_PASSWORD APP_VERSION HTTP_PORT APP_ENV
 export HTTP_PORT="$port"
 export APP_ENV="$environment"
@@ -73,7 +98,12 @@ if ! compose config --quiet >/dev/null 2>&1; then
     exit 3
 fi
 
-if ! compose up -d --build; then
+if [[ "$promotion" == true ]]; then
+    if ! compose up -d --no-build --pull never; then
+        printf 'Promotion startup failed for %s; no build or pull was attempted.\n' "$environment" >&2
+        exit 4
+    fi
+elif ! compose up -d --build; then
     printf 'Build or startup failed for %s; resources were left for diagnosis.\n' "$environment" >&2
     exit 4
 fi

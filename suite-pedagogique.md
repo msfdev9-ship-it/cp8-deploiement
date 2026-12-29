@@ -73,3 +73,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 10 n'est pas acquis :** reprendre la preuve rouge→verte de R-FIL et le fichier privé R-WP avant de raisonner sur une CI. Ne pas considérer une étape verte comme une validation des données ou une preuve de sécurité complète.
 
 **Passage au support 12 :** poursuivre lorsque le job porte le nom requis, utilise les tests existants sur une base neuve, échoue réellement sur une régression, devient vert après réparation et impose main. Ici, l'authentification GitHub manque pour publier et observer les exécutions distantes.
+
+## Support 11 → support 12 — intégration continue vers livraison identifiée
+
+**Si le support 11 est acquis :** l'apprenant sait faire diverger une branche, résoudre un conflit réel, lire un contrôle CI et distinguer un échec attendu d'une préparation invalide. Il peut maintenant relier une révision validée à une version, une image et une décision de promotion.
+
+**Si le support 11 n'est pas acquis :** ne poser aucun tag de livraison ni aucune image comme preuve. Reprendre d'abord les branches, la pull request et le workflow; une image construite ne remplace pas une révision validée.
+
+**Passage au support 13 :** poursuivre lorsque 1.0.0 désigne une révision validée, que l'image de recette est identifiée et que la production peut être lancée sans reconstruction. Toute publication de tag ou de release reste en attente du push final.
