@@ -83,3 +83,10 @@ Sources consultées le 28/12/2026 : [versions officiellement supportées par PHP
 - Le `.env` local de R-FIL est ignoré par Git (`r-fil/.gitignore`) et ne doit pas être ajouté au manifeste ou au journal. Aucun mot de passe ni sortie complète de `docker compose config` n'est conservé dans le dépôt.
 - Les versions et identifiants d'images décrivent la machine et les images locales observées le 28/12/2026. Ils ne garantissent pas que les mêmes tags produiront les mêmes images plus tard.
 - Aucune image n'a été poussée, aucune dépendance n'a été mise à jour et aucun audit de dépendances n'a été exécuté.
+
+## Veille opérationnelle du 29/12/2026
+
+- PHP R-FIL 8.5.14 reste suivi par le calendrier officiel PHP; aucune mise à jour n'est appliquée aujourd'hui.
+- PHP R-WP 8.3 est déjà en période de sécurité seulement; toute modification exige une sauvegarde et une recette.
+- Dependabot surveille les Dockerfiles R-FIL, les Compose R-FIL/R-WP et les Actions GitHub.
+- Les dépendances Redis/Express restent suivies depuis leurs sources officielles sans vulnérabilité inventée.
