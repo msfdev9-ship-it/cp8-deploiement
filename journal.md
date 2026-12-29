@@ -511,3 +511,5 @@ Date : 29/12/2026
 - R-FIL est corrigé sur l'injection démontrée et son contrôle est intégré à `check.sh`.
 - R-WP utilise une configuration privée, mais une vraie valeur déjà publiée reste à révoquer ou renouveler selon la politique du laboratoire.
 - Aucun volume, archive ou conteneur de service n'a été supprimé.
+
+Décision de revue CI : à définir.
