@@ -97,3 +97,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 13 n'est pas acquis :** ne pas demander à un formateur de rejouer une procédure fondée sur une veille générique. Reprendre le lien source-manifeste-décision puis ajouter les prérequis vérifiables.
 
 **Passage au support 15 :** poursuivre lorsque le formateur termine un premier rejeu sans aide, que les incompréhensions sont corrigées et qu'un second rejeu réussit sans question orale. Le support suivant transfère cette méthode à R-NODE.
+
+## Support 14 → support 15 — passation R-FIL vers transfert R-NODE
+
+**Si le support 14 est acquis :** l'apprenant peut documenter où agir, quoi vérifier et quand s'arrêter; il peut transférer cette démarche à une pile différente. R-NODE exige aussi de distinguer Nginx, deux applications Express et Redis.
+
+**Si le support 14 n'est pas acquis :** ne pas utiliser R-NODE comme test de documentation. Reprendre le rejet de données anciennes, les prérequis vérifiables et les résultats observables avant de construire une autre pile.
+
+**Fin du parcours 15 :** la séquence est acquise lorsque les scripts démarrent les trois environnements locaux, le test reste rouge pendant une panne Redis et redevient vert après réparation, le manifeste décrit les versions réelles, la procédure est rejouable sans aide et la CI GitHub couvre le retour attendu.

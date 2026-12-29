@@ -513,3 +513,15 @@ Date : 29/12/2026
 - Aucun volume, archive ou conteneur de service n'a été supprimé.
 
 Décision de revue CI : tests et revue avant fusion.
+
+## Lot 15 — transfert R-NODE
+
+Date : 29/12/2026
+
+- R-NODE a été copié depuis `docker/awesome-compose` révision `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959` dans `r-node/app/` sans modification de cette source.
+- `npm ci` a ajouté les dépendances depuis `package-lock.json`. `npm audit` a signalé zéro vulnérabilité. `npm outdated` a proposé Express 5.3.0 et redis 6.4.0, sans appliquer de mise à jour.
+- Le témoin amont a démarré quatre services, a atteint HTTP 200 sur le port 80 et a augmenté Redis de 1 à 4. Redis répondait `PONG`.
+- Après arrêt de Redis, HTTP 502 a été observé et les trois tests R-NODE ont échoué. Web1 et Web2 sont revenus en erreur liée au nom `redis`, puis Redis a été redémarré.
+- Après redémarrage de Redis et de Nginx, les trois tests R-NODE sont verts sur vingt requêtes; les deux instances ont répondu.
+- `deploy.sh sit` a rendu le code 0 sur 8281, le mauvais usage a rendu 2, une cible inconnue 2 et la production sans image locale 3.
+- `r-node-sit` a été arrêté avec `down` sans suppression de ressource. Le support GitHub distant, le clone propre, la PR et le rejeu silencieux restent à réaliser après publication du dépôt.
