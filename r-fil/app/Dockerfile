@@ -1,6 +1,6 @@
 # Image de l'application R-FIL.
 # Même image de base que R-PHP, sans l'étape dev-envs.
-FROM php:8.5-apache
+FROM php:8.6-apache
 
 # Pilote PDO pour MariaDB et MySQL
 RUN docker-php-ext-install pdo_mysql
