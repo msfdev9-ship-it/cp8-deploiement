@@ -89,3 +89,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 12 n'est pas acquis :** ne pas configurer Dependabot comme preuve de mise à jour. Reprendre d'abord la révision du tag, l'identifiant d'image et le résultat CI exact.
 
 **Passage au support 14 :** poursuivre lorsque Dependabot vise les répertoires réels, chaque ligne de veille renvoie au manifeste et une fiche unique explique une décision de report. Les notifications restent limitées aux publications utiles.
+
+## Support 13 → support 14 — veille vers passation documentaire
+
+**Si le support 13 est acquis :** l'apprenant sait dater une source, relier une décision à un composant réel et distinguer une alerte d'une mise à jour. Il peut maintenant transmettre une procédure sans ajouter d'explication orale implicite.
+
+**Si le support 13 n'est pas acquis :** ne pas demander à un formateur de rejouer une procédure fondée sur une veille générique. Reprendre le lien source-manifeste-décision puis ajouter les prérequis vérifiables.
+
+**Passage au support 15 :** poursuivre lorsque le formateur termine un premier rejeu sans aide, que les incompréhensions sont corrigées et qu'un second rejeu réussit sans question orale. Le support suivant transfère cette méthode à R-NODE.

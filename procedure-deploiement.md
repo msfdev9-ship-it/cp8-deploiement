@@ -373,3 +373,16 @@ ALTER TABLE contacts DROP COLUMN ville;
 La page doit répondre 503 et le nominal échouer ; `/sante.php` peut néanmoins rester à 200 car son `COUNT(*)` ne lit pas `ville`. Après observation, vérifiez que `contacts_lot9_incomplete` est libre, renommez-la selon le bloc du support en conservant la copie complète comme `contacts`, puis relancez le nominal. Conservez la table incomplète comme trace de l'expérience ; ne supprimez ni le volume, ni `telephone`, ni le suivi de migration.
 
 Enfin, `check.sh` exige Node et le fichier de test, vérifie d'abord les services et HTTP, puis exécute le mode nominal en imposant `R_FIL_MODE=nominal`. Un échec des tests rend le contrôle non nul ; le message de succès n'est imprimé qu'après leur réussite. Il reste non destructif. Arrêtez uniquement SIT avec `cfil down`, sans `-v`, après rétablissement complet de la table.
+
+## Support 14 — transmission de la procédure
+
+Une bonne procédure dit où se placer, quoi faire, quel résultat attendre et quand s'arrêter. Pour le rejeu dirigé par un formateur:
+
+1. Préparer un clone propre sous `~/cp8/rejeu/cp8-deploiement`.
+2. Utiliser uniquement le projet `r-fil-rejeu`, le port 8080 et `r-fil-rejeu_db_data`.
+3. Ne donner aucune aide orale pendant le premier rejet; écrire les questions dans `journal-incomprehensions.md`.
+4. Classer chaque incompréhension comme prérequis, étape implicite, résultat attendu, ambiguïté, vocabulaire ou chemin.
+5. Corriger uniquement les défauts observés dans la procédure publiée.
+6. Refaire le rejeu depuis la version fusionnée sur une salle blanche remise à zéro.
+
+La vérification finale comprend le code HTTP, les dix contacts, le point de santé et la recherche `Mar`. Le retour arrière arrête les conteneurs de rejeu et conserve son volume. Il ne restaure pas une base ni une migration. Le deuxième rejeu doit aboutir sans question orale.
