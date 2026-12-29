@@ -65,3 +65,11 @@ Chaque transition indique les acquis nécessaires pour poursuivre et le parcours
 **Si le support 09 n'est pas acquis :** reprendre le nominal, le scénario `db-down` et la panne de schéma avant toute modification de recherche. Ne pas classer une simple absence de réponse comme une preuve d'injection ; le test doit démontrer que la valeur est devenue SQL puis vérifier qu'elle reste du texte après correction.
 
 **Passage au support 11 :** poursuivre lorsque la recherche vulnérable a été démontrée en local, la requête PDO est verte, R-WP utilise un fichier privé ignoré et aucune valeur confidentielle n'a été ajoutée au suivi. Si npm échoue ou si les archives WordPress ne sont pas vérifiées, conserver les limites dans la fiche au lieu de présenter un contrôle comme réussi. Les prochains supports ajoutent la CI et ne remplacent pas cette base.
+
+## Support 10 → support 11 — sécurité locale vers intégration continue
+
+**Si le support 10 est acquis :** l'apprenant distingue une faille démontrée, une correction testée et une limite de configuration; il peut maintenant appeler les mêmes contrats dans un job indépendant. Il sait aussi que les secrets doivent rester hors du dépôt et que le résultat CI doit protéger une décision de fusion.
+
+**Si le support 10 n'est pas acquis :** reprendre la preuve rouge→verte de R-FIL et le fichier privé R-WP avant de raisonner sur une CI. Ne pas considérer une étape verte comme une validation des données ou une preuve de sécurité complète.
+
+**Passage au support 12 :** poursuivre lorsque le job porte le nom requis, utilise les tests existants sur une base neuve, échoue réellement sur une régression, devient vert après réparation et impose main. Ici, l'authentification GitHub manque pour publier et observer les exécutions distantes.
